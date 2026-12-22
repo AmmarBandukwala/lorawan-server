@@ -921,3 +921,9 @@ h1 { color: #25322c; font-size: 24px; font-weight: 650; letter-spacing: 0; line-
   .docs-layout { grid-template-columns: 1fr; }
   .docs-toc { position: static; }
 }
+
+/* Swagger UI brings its own stylesheet; this only frames it inside the docs
+   card so the reference reads as part of the console, not an embedded site. */
+.docs-api-loading { color: #8d9891; font: 10px var(--mono); }
+.docs-api .swagger-ui { font-size: 13px; }
+.docs-api .swagger-ui .opblock-tag, .docs-api .swagger-ui .opblock .opblock-summary-path { font-family: var(--mono); }

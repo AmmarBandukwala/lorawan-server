@@ -44,5 +44,5 @@ curl -H "Authorization: Bearer $NS_API_TOKEN" \
   "http://127.0.0.1:8091/api/v1/events?dev_eui=0011223344556677&kind=uplink_drop"
 ```
 
-The endpoint, its filters, and every event kind are documented in the API
-overview under `docs/02-api/`.
+The endpoint, its filters, and every event kind are documented in the
+[API overview](../02-api/01-overview.md).

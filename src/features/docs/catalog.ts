@@ -102,6 +102,20 @@ for (const id of byPath) {
 
 export const docsSections: DocsSection[] = sectionOrder.map((id) => sectionsById.get(id)!)
 
+// The Swagger UI page is not a markdown file — it is a renderer over
+// openapi.yaml — but it belongs at the top of the API section's table of
+// contents, so it joins the catalog as a synthetic page. An empty body is
+// honest: there is no markdown behind it.
+const apiSection = sectionsById.get('02-api')
+if (apiSection) {
+  apiSection.pages.unshift({
+    id: 'openapi',
+    title: 'API reference (Swagger UI)',
+    blurb: 'Every application-API endpoint with request and response examples.',
+    body: '',
+  })
+}
+
 // Resolve a reference written inside one page against that page's directory.
 // Returns the repo-relative path, or null for anything that is not a path
 // (absolute URLs, mailto, bare anchors).

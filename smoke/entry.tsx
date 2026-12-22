@@ -46,6 +46,10 @@ import { readSettings } from '../src/features/network/snapshot'
 import { docsSections } from '../src/features/docs/catalog'
 import { Markdown } from '../src/features/docs/Markdown'
 import { DocsView } from '../src/features/docs/DocsView'
+import { ApiExplorer } from '../src/features/docs/ApiExplorer'
+import { load as loadYaml } from 'js-yaml'
+import openapiSource from '../docs/02-api/openapi.yaml?raw'
+import apiGo from '../ns/cmd/ns/api.go?raw'
 import type { AgentAccessReport } from '../src/features/network/control/agentAccess'
 import { deviceFormError, deviceFormRequest, normalizeHex } from '../src/features/network/validation'
 import { CommandRejected, failureMessage, isNotFound, isServerUnavailable } from '../src/features/network/control/http'
@@ -1234,7 +1238,7 @@ assert('while one is arriving there is nothing to copy yet',
 check('the sidebar offers the Docs blade', shell, '>Docs<')
 
 assert('the catalog lists the sections in path order',
-  JSON.stringify(docsSections.map((s) => s.id)) === JSON.stringify(['01-getting-started']))
+  JSON.stringify(docsSections.map((s) => s.id)) === JSON.stringify(['01-getting-started', '02-api']))
 const gettingStarted = docsSections[0]
 assert('the getting-started section has its six pages in order',
   JSON.stringify(gettingStarted.pages.map((p) => p.id)) === JSON.stringify([
@@ -1267,6 +1271,52 @@ check('a relative .md link becomes an in-blade link', tourHtml, 'docs-internal-l
 const installPage = gettingStarted.pages[0]
 assert('a markdown table renders as a table',
   renderToString(h(Markdown, { page: installPage, onSelect: noop })).includes('<table'))
+
+// ---------------------------------------------------------------------------
+// The API reference: the OpenAPI spec is hand-written, so the load-bearing
+// check is that it cannot drift from the router — every route registered in
+// ns/cmd/ns/api.go must appear in the spec, which turns "someone added an
+// endpoint and forgot the docs" into a failed build. Go's {dev_eui}-style
+// path placeholders are spelled identically in OpenAPI, so the comparison is
+// string-equal.
+// ---------------------------------------------------------------------------
+
+const spec = loadYaml(openapiSource) as {
+  openapi: string
+  info: { title: string }
+  paths: Record<string, Record<string, unknown>>
+  components: { securitySchemes: Record<string, { type?: string; scheme?: string }> }
+}
+assert('the OpenAPI spec is version 3', String(spec.openapi).startsWith('3.'))
+assert('the spec names the Fieldnode API', /Fieldnode/i.test(spec.info.title))
+assert('the spec declares bearer auth',
+  spec.components.securitySchemes.bearerAuth.type === 'http'
+  && spec.components.securitySchemes.bearerAuth.scheme === 'bearer')
+
+const specOperations = Object.values(spec.paths)
+  .flatMap((item) => Object.keys(item)
+    .filter((method) => ['get', 'post', 'put', 'patch', 'delete'].includes(method)))
+assert('the spec documents 25 operations (24 token routes + /status)',
+  specOperations.length === 25)
+
+const goRoutes = [...apiGo.matchAll(/"(GET|POST|PUT|PATCH|DELETE) (\/api\/v1[^"]*)"/g)]
+  .map((match) => ({ method: match[1], path: match[2] }))
+assert('the router registers 24 routes', goRoutes.length === 24)
+for (const route of goRoutes) {
+  assert(`the spec documents ${route.method} ${route.path}`,
+    !!spec.paths[route.path]?.[route.method.toLowerCase()])
+}
+
+const explorerHtml = renderToString(h(ApiExplorer))
+check('ApiExplorer shows its loading placeholder under SSR', explorerHtml, 'Loading the API reference')
+assert('ApiExplorer injects no swagger script server-side', !explorerHtml.includes('swagger-ui-bundle'))
+
+const apiSection = docsSections.find((s) => s.id === '02-api')
+assert('the API section leads with the Swagger page', apiSection?.pages[0].id === 'openapi')
+const apiOverview = apiSection?.pages.find((p) => p.id.endsWith('01-overview.md'))
+if (!apiOverview) throw new Error('the API overview page is missing from the catalog')
+check('the API overview page renders its H1',
+  renderToString(h(Markdown, { page: apiOverview, onSelect: noop })), 'API overview')
 
 let failed = 0
 for (const [name, ok] of checks) {

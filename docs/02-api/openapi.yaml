@@ -1,0 +1,1027 @@
+openapi: 3.0.3
+info:
+  title: Fieldnode network server API
+  version: 1.0.0
+  description: |
+    The application-facing API of the Fieldnode network server: device
+    provisioning, downlinks, sessions, device models, stored traffic, event
+    history, and integration destinations.
+
+    The API is enabled by setting `NS_API_TOKEN` (at least 16 characters);
+    without it the API is not created at all rather than left open, because it
+    can make a device transmit. Every request needs
+    `Authorization: Bearer <token>`.
+
+    Two rules hold everywhere. **Keys go in and never come out**: no response
+    carries an AppKey, a session key, or any device credential. **Everything
+    downlink-facing is asynchronous**: a class-A device listens for two seconds
+    after it speaks, so a queued frame leaves in the device's next RX window —
+    a 202 means queued, never transmitted.
+
+    Errors are always `{"error": "<sentence>"}`. The sentence is written for
+    the operator reading a curl response while debugging a live link, so it
+    names the field and the limit rather than returning a bare code.
+servers:
+  - url: http://localhost:8091
+    description: The application API (`NS_API_ADDR`), token-protected.
+security:
+  - bearerAuth: []
+tags:
+  - name: Devices
+    description: Provisioning and reading devices.
+  - name: Downlinks
+    description: Queuing application frames and device-status requests.
+  - name: Models
+    description: Device models and their payload formatters.
+  - name: Traffic
+    description: Stored uplinks and the event trace.
+  - name: Integrations
+    description: Where decoded events get pushed.
+  - name: Server
+    description: The unauthenticated health endpoint.
+
+paths:
+  /api/v1/devices:
+    get:
+      tags: [Devices]
+      summary: List every provisioned device
+      description: |
+        The whole inventory, credentials omitted by construction. A Fieldnode
+        deployment is a facility, not a country — thousands of devices is the
+        expected ceiling, so there is no pagination.
+      responses:
+        '200':
+          description: The inventory.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Device' }
+              example:
+                - dev_eui: "0011223344556677"
+                  join_eui: "0102030405060708"
+                  name: Tank 3
+                  enabled: true
+                  activation: otaa
+                  group: Cooling
+                  model_id: cold-chain-probe-v2
+                  disable_adr: false
+                  supports_class_c: false
+                  max_data_rate: -1
+                  min_data_rate: -1
+                  max_tx_power: -1
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500':
+          description: The device store could not be read.
+          content:
+            application/json:
+              example: { error: device list failed }
+    post:
+      tags: [Devices]
+      summary: Provision a new device
+      description: |
+        Exactly one credential set must be present: `app_key` for OTAA, or
+        `dev_addr` with `nwk_s_key` and `app_s_key` for ABP. Creating over an
+        existing DevEUI is refused rather than applied — an upsert would let a
+        mistyped DevEUI silently overwrite a live device's keys; `PUT` is the
+        method that means replace.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProvisionDeviceRequest' }
+            example:
+              dev_eui: "0011223344556677"
+              join_eui: "0102030405060708"
+              app_key: "2B7E151628AED2A6ABF7158809CF4F3C"
+              name: Boiler sensor
+              group: Plant room
+      responses:
+        '201':
+          description: The device as stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Device' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: The DevEUI is already provisioned.
+          content:
+            application/json:
+              example:
+                error: dev_eui 0011223344556677 is already provisioned; use PUT to replace it
+
+  /api/v1/devices/{dev_eui}:
+    parameters: [{ $ref: '#/components/parameters/DevEUI' }]
+    get:
+      tags: [Devices]
+      summary: Read one device
+      description: |
+        The fastest way to learn a device was never provisioned: a 404 here
+        beats fetching and scanning the whole inventory.
+      responses:
+        '200':
+          description: The device, credentials omitted.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Device' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Devices]
+      summary: Replace a device
+      description: |
+        A replace, not a patch: the body must carry credentials again, because
+        a device record without keys is not a valid state. The join-nonce
+        counter and the DevNonce replay log are carried over — they are replay
+        protection, not operator input. The `dev_eui` in the body must match
+        the path.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProvisionDeviceRequest' }
+      responses:
+        '200':
+          description: The device as stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Device' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Devices]
+      summary: Update a device without its keys
+      description: |
+        Every field is optional and **omitted means leave alone** — that is
+        the whole contract, and a client that posts the fields it did not
+        change will quietly re-enable ADR on a device whose name was the only
+        thing edited. Credentials are deliberately absent: this endpoint
+        changes what the network does with a device, not what the device is
+        allowed to prove.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PatchDeviceRequest' }
+            example:
+              name: Boiler 3
+              disable_adr: true
+      responses:
+        '200':
+          description: The device after the patch.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Device' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Devices]
+      summary: Revoke a device
+      description: |
+        Removes the device **and its session** — revoking a device has to stop
+        it talking. To pause rather than remove, `PATCH` `enabled` to `false`
+        instead.
+      responses:
+        '204': { description: The device and its session are gone. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/devices/{dev_eui}/downlink:
+    parameters: [{ $ref: '#/components/parameters/DevEUI' }]
+    post:
+      tags: [Downlinks]
+      summary: Queue a downlink for the device's next RX window
+      description: |
+        202, not 200: the frame is accepted for the next window, not
+        transmitted. Learn the outcome from the device's next uplink or from a
+        webhook, never from this response. `data` is hex, because these
+        payloads get copied out of datasheets and serial traces.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DownlinkRequest' }
+            example: { f_port: 10, data: deadbeef, confirmed: false }
+      responses:
+        '202':
+          description: Queued for the next window.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DownlinkQueued' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: The device is not provisioned or has not joined.
+          content:
+            application/json:
+              example: { error: 'device 0011223344556677 is not provisioned or has no session' }
+        '409':
+          description: One frame is already queued in that slot.
+          content:
+            application/json:
+              example: { error: a downlink is already queued for this device }
+    delete:
+      tags: [Downlinks]
+      summary: Discard the queued downlink
+      responses:
+        '200':
+          description: The waiting frame is gone.
+          content:
+            application/json:
+              example: { dev_eui: "0011223344556677", cancelled: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/devices/{dev_eui}/devstatus:
+    parameters: [{ $ref: '#/components/parameters/DevEUI' }]
+    post:
+      tags: [Downlinks]
+      summary: Queue a DevStatusReq for battery and link margin
+      description: |
+        Reads like a query, is a write: it occupies the same single queue slot
+        as an application frame, so it is refused with 409 while a frame is
+        waiting.
+      responses:
+        '202':
+          description: Scheduled for the next window.
+          content:
+            application/json:
+              example: { dev_eui: "0011223344556677", scheduled: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The slot is taken by a queued frame.
+          content:
+            application/json:
+              example: { error: a downlink is already queued for this device }
+
+  /api/v1/devices/{dev_eui}/session:
+    parameters: [{ $ref: '#/components/parameters/DevEUI' }]
+    get:
+      tags: [Downlinks]
+      summary: Read the network's current view of a device's radio parameters
+      description: |
+        Data rates, counters and battery — never session keys. A reader of
+        this endpoint is debugging a link, and is not automatically trusted
+        with the keys that authenticate the device.
+      responses:
+        '200':
+          description: The session.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/models:
+    get:
+      tags: [Models]
+      summary: List device models
+      description: |
+        Names and metadata without the formatter scripts — a fleet's worth of
+        scripts is hundreds of kilobytes and the picker needs names.
+      responses:
+        '200':
+          description: The models.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  models:
+                    type: array
+                    items: { $ref: '#/components/schemas/Model' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/NoPostgresStore' }
+
+  /api/v1/models/{model_id}:
+    parameters:
+      - name: model_id
+        in: path
+        required: true
+        schema: { type: string, pattern: '^[a-z0-9][a-z0-9_-]{1,63}$' }
+        example: cold-chain-probe-v2
+    get:
+      tags: [Models]
+      summary: Read one model, including its formatter script
+      description: |
+        The script is returned on read. It is not a secret — it came from a
+        vendor's datasheet — and an operator who cannot see what a fleet is
+        running cannot audit it.
+      responses:
+        '200':
+          description: The model.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Model' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/NoPostgresStore' }
+    post:
+      tags: [Models]
+      summary: Install a new model
+      description: |
+        The script is compiled at save time: a syntax error is refused here,
+        with the parser's own message, rather than accepted and then failing
+        on a device's first frame at three in the morning. Creating over an
+        existing slug is refused; `PUT` means replace.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveModelRequest' }
+            example:
+              name: Cold-chain probe v2
+              codec_kind: JS
+              codec_script: |
+                function decode(bytes) {
+                  return { temperature: ((bytes[0] << 8) | bytes[1]) / 10 };
+                }
+      responses:
+        '201':
+          description: The model as stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Model' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: The slug already exists.
+          content:
+            application/json:
+              example:
+                error: a device model named "cold-chain-probe-v2" already exists; use PUT to replace it
+        '503': { $ref: '#/components/responses/NoPostgresStore' }
+    put:
+      tags: [Models]
+      summary: Replace (or create) a model at a known slug
+      description: |
+        An upsert. A model describes a physical thing, so PUT to a known slug
+        and PUT to a new one are both ordinary acts.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveModelRequest' }
+      responses:
+        '200':
+          description: The model as stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Model' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/NoPostgresStore' }
+    delete:
+      tags: [Models]
+      summary: Delete a model
+      description: |
+        The devices that referenced it survive: they keep reporting and simply
+        stop being decoded, which is why the response counts them.
+      responses:
+        '200':
+          description: Deleted, with the consequence counted.
+          content:
+            application/json:
+              example:
+                deleted: cold-chain-probe-v2
+                devices_unassociated: 12
+                note: those devices still report; they are simply no longer decoded
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/NoPostgresStore' }
+
+  /api/v1/models/{model_id}/decode:
+    parameters:
+      - name: model_id
+        in: path
+        required: true
+        schema: { type: string }
+        example: cold-chain-probe-v2
+    post:
+      tags: [Models]
+      summary: Test a formatter against bytes without storing anything
+      description: |
+        Runs the script in the request (`script`) or the stored model's,
+        compiled fresh, against hex bytes. Nothing is stored and no device is
+        touched, which is what makes it safe against a production model. A
+        compile or decode failure is a 200 with `ok: false` — the request
+        succeeded, and the answer to "does this script work" is "no, and here
+        is why".
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DecodeRequest' }
+            example: { payload: "01F5", f_port: 2 }
+      responses:
+        '200':
+          description: The decode result, ok or not.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DecodeResult' }
+              examples:
+                success:
+                  value: { ok: true, data: { temperature: 50.1 }, elapsed_ms: 1 }
+                refused:
+                  value:
+                    ok: false
+                    error: 'the payload formatter cannot be compiled: unexpected token'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/NoPostgresStore' }
+
+  /api/v1/uplinks:
+    get:
+      tags: [Traffic]
+      summary: Recent uplinks with their decoded readings
+      responses:
+        '200':
+          description: The frames, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uplinks:
+                    type: array
+                    items: { $ref: '#/components/schemas/Uplink' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/NoPostgresStore' }
+    parameters:
+      - { $ref: '#/components/parameters/Limit' }
+      - { $ref: '#/components/parameters/DevEUIQuery' }
+
+  /api/v1/events:
+    get:
+      tags: [Traffic]
+      summary: The trace — every join, frame, and refusal with its reason
+      description: |
+        A session read says where a device ended up; this says how it got
+        there, which is the difference between a device that is slow and a
+        device whose frames have been failing their MIC since this morning. An
+        unrecognised `kind` is a 400 that lists the valid ones, because an
+        unrecognised kind would otherwise come back empty and read as a quiet
+        network.
+      parameters:
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/DevEUIQuery' }
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum: [join_request, join_accept, join_reject, uplink, downlink, uplink_drop, mac, error]
+          example: uplink_drop
+      responses:
+        '200':
+          description: The trace, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items: { $ref: '#/components/schemas/TraceEvent' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/NoPostgresStore' }
+
+  /api/v1/integrations:
+    get:
+      tags: [Integrations]
+      summary: List every event destination, without credentials
+      description: |
+        Reads carry `has_secret` rather than the secret. Destinations from
+        `NS_WEBHOOK_URLS` appear too, flagged `managed_by_environment`, so the
+        panel can account for everything actually delivering.
+      responses:
+        '200':
+          description: The destinations.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  integrations:
+                    type: array
+                    items: { $ref: '#/components/schemas/Integration' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/NoPostgresStore' }
+    post:
+      tags: [Integrations]
+      summary: Add an event destination
+      description: |
+        A successful write reloads the live sinks before the response is sent:
+        a 2xx means events will go there, not merely that a row was written.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IntegrationRequest' }
+            example:
+              id: cloud-mq
+              kind: mqtt
+              name: Cloud broker
+              mqtt:
+                broker_url: tls://broker.example:8883
+                topic: fieldnode/{group}/{dev_eui}/{kind}
+                username: fieldnode
+      responses:
+        '201':
+          description: The destination as stored and live.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Integration' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/NoPostgresStore' }
+
+  /api/v1/integrations/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: cloud-mq
+    get:
+      tags: [Integrations]
+      summary: Read one destination
+      responses:
+        '200':
+          description: The destination.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Integration' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/NoPostgresStore' }
+    put:
+      tags: [Integrations]
+      summary: Replace a destination
+      description: |
+        An omitted `secret` leaves the stored credential alone; an empty
+        string clears it. The id in the body, if present, must match the path.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IntegrationRequest' }
+      responses:
+        '200':
+          description: The destination as stored and live.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Integration' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/NoPostgresStore' }
+    delete:
+      tags: [Integrations]
+      summary: Remove a destination
+      responses:
+        '204': { description: The destination is gone and the sinks are reloaded. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/NoPostgresStore' }
+
+  /api/v1/integrations/{id}/test:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: cloud-mq
+    post:
+      tags: [Integrations]
+      summary: Send one probe to the stored destination
+      description: |
+        The probe goes through a sink built fresh from the stored row, so the
+        answer reflects what is saved now. A failed test is still 200 with
+        `ok: false` — the request succeeded; the destination did not.
+      responses:
+        '200':
+          description: The probe result.
+          content:
+            application/json:
+              examples:
+                reached:
+                  value: { ok: true, detail: a test event was accepted (kind integration_test) }
+                refused:
+                  value: { ok: false, detail: 'dial tcp broker.example:8883: connect: connection refused' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/NoPostgresStore' }
+
+  /status:
+    get:
+      tags: [Server]
+      summary: Health and live counters
+      description: |
+        The unauthenticated status endpoint, on its own port (`NS_STATUS_ADDR`,
+        default `:8090`). It is read-only and carries no per-device data —
+        that division is why per-device history lives on the token API.
+      security: []
+      servers:
+        - url: http://localhost:8090
+          description: The status endpoint.
+      responses:
+        '200':
+          description: The live picture.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Status' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: The network server's `NS_API_TOKEN`.
+
+  parameters:
+    DevEUI:
+      name: dev_eui
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[0-9A-Fa-f]{16}$' }
+      example: "0011223344556677"
+    DevEUIQuery:
+      name: dev_eui
+      in: query
+      schema: { type: string, pattern: '^[0-9A-Fa-f]{16}$' }
+      example: "0011223344556677"
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, default: 50 }
+      example: 50
+
+  responses:
+    BadRequest:
+      description: The request itself is wrong; the sentence names the field.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: f_port 300 is outside 1..223 }
+    Unauthorized:
+      description: Missing or invalid bearer token.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: invalid token }
+    NotFound:
+      description: Nothing at this address; the sentence names what is missing.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: 'no device with dev_eui 0011223344556677' }
+    NoPostgresStore:
+      description: >
+        This deployment runs with in-memory state, which cannot serve models,
+        traffic, or integrations; the refusal is honest where an empty list
+        would read as a quiet network.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: device models are not available with this database configuration
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: A sentence written for the operator reading a curl response.
+
+    Device:
+      type: object
+      description: >
+        The read shape of a device. Keys are absent by construction: there is
+        no field to forget to clear.
+      properties:
+        dev_eui: { type: string, example: "0011223344556677" }
+        join_eui: { type: string, example: "0102030405060708" }
+        name: { type: string }
+        enabled: { type: boolean }
+        activation: { type: string, enum: [otaa, abp] }
+        dev_addr: { type: string, description: ABP only. }
+        group: { type: string }
+        model_id: { type: string, description: Empty means no model; the device still reports and its raw payload still ships. }
+        disable_adr: { type: boolean }
+        supports_class_c: { type: boolean }
+        max_data_rate: { type: integer, description: -1 means whatever the band allows. }
+        min_data_rate: { type: integer }
+        max_tx_power: { type: integer }
+        attributes:
+          type: object
+          additionalProperties: { type: string }
+        location: { $ref: '#/components/schemas/Location' }
+
+    Location:
+      type: object
+      properties:
+        latitude: { type: number, example: 51.5074 }
+        longitude: { type: number, example: -0.1278 }
+        altitude: { type: integer, description: Optional; a height is genuinely optional. }
+
+    ProvisionDeviceRequest:
+      type: object
+      required: [dev_eui]
+      description: 'Exactly one credential set: `app_key`, or all three of `dev_addr`, `nwk_s_key`, `app_s_key`.'
+      properties:
+        dev_eui: { type: string, example: "0011223344556677" }
+        join_eui: { type: string, description: 16 hex digits, or omitted to accept any JoinEUI. }
+        name: { type: string, maxLength: 120 }
+        app_key: { type: string, description: 32 hex digits (OTAA). }
+        dev_addr: { type: string, description: 8 hex digits (ABP). }
+        nwk_s_key: { type: string, description: 32 hex digits (ABP). }
+        app_s_key: { type: string, description: 32 hex digits (ABP). }
+        enabled: { type: boolean, default: true }
+        disable_adr: { type: boolean }
+        supports_class_c: { type: boolean }
+        group: { type: string, maxLength: 120 }
+        model_id: { type: string }
+        attributes:
+          type: object
+          additionalProperties: { type: string }
+        location: { $ref: '#/components/schemas/Location' }
+
+    PatchDeviceRequest:
+      type: object
+      description: >
+        Every field optional; omitted means leave alone. Credentials cannot be
+        patched — this API never returns them.
+      properties:
+        name: { type: string }
+        group: { type: string }
+        model_id: { type: string, description: An empty string clears the association. }
+        enabled: { type: boolean }
+        disable_adr: { type: boolean }
+        supports_class_c: { type: boolean }
+        max_data_rate: { type: integer, description: -1 (region default) or 0..15. }
+        min_data_rate: { type: integer }
+        max_tx_power: { type: integer }
+        attributes:
+          type: object
+          additionalProperties: { type: string }
+          description: Replaces the whole map; an empty object means no attributes.
+        location:
+          description: Absent means leave alone, null means clear, an object means set.
+          oneOf:
+            - { $ref: '#/components/schemas/Location' }
+            - { type: 'null' }
+
+    DownlinkRequest:
+      type: object
+      required: [f_port, data]
+      properties:
+        f_port: { type: integer, minimum: 1, maximum: 223 }
+        data: { type: string, description: Hex, at most 51 decoded bytes. }
+        confirmed: { type: boolean, default: false }
+
+    DownlinkQueued:
+      type: object
+      properties:
+        dev_eui: { type: string }
+        queued: { type: boolean }
+        f_port: { type: integer }
+        confirmed: { type: boolean }
+        explanation:
+          type: string
+          example: the frame goes out in the device's next RX window
+
+    Session:
+      type: object
+      description: Never session keys.
+      properties:
+        dev_eui: { type: string }
+        dev_addr: { type: string }
+        region: { type: string, example: EU868 }
+        f_cnt_up: { type: integer, format: int64 }
+        f_cnt_down: { type: integer, format: int64 }
+        data_rate: { type: integer }
+        tx_power_index: { type: integer }
+        nb_trans: { type: integer }
+        adr: { type: boolean }
+        rx1_delay: { type: integer }
+        rx1_dr_offset: { type: integer }
+        rx2_frequency_hz: { type: integer }
+        rx2_data_rate: { type: integer }
+        duty_cycle: { type: number }
+        last_rssi: { type: number }
+        last_snr: { type: number }
+        last_uplink_at: { type: string, format: date-time }
+        battery: { type: integer, description: 255 means the device cannot report a level, not a full battery. }
+        margin_db: { type: integer }
+        pending_downlink:
+          type: object
+          properties:
+            confirmed: { type: boolean }
+            f_port: { type: integer }
+            data: { type: string, description: Hex. }
+            mac_commands: { type: integer }
+
+    Model:
+      type: object
+      properties:
+        model_id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        codec_kind: { type: string, enum: [NONE, JS] }
+        codec_script: { type: string, description: Present on reads of one model; omitted from the list. }
+        codec_present: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    SaveModelRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 120 }
+        description: { type: string }
+        codec_kind: { type: string, enum: [NONE, JS], default: NONE }
+        codec_script: { type: string, description: At most 64 KiB; compiled at save time when the kind is JS. }
+
+    DecodeRequest:
+      type: object
+      required: [payload, f_port]
+      properties:
+        payload: { type: string, description: The frame's decrypted FRMPayload as hex., example: "01F5" }
+        f_port: { type: integer, minimum: 0, maximum: 255 }
+        dev_eui: { type: string, description: Optional, for formatters that branch per device revision. }
+        script: { type: string, description: An unsaved formatter to test; empty means the stored model's. }
+
+    DecodeResult:
+      type: object
+      properties:
+        ok: { type: boolean }
+        data: { description: The reading, when ok is true. }
+        error: { type: string, description: The compiler's or the formatter's own message, when ok is false. }
+        elapsed_ms: { type: integer }
+
+    Uplink:
+      type: object
+      properties:
+        uplink_id: { type: integer, format: int64 }
+        received_at: { type: string, format: date-time }
+        dev_eui: { type: string }
+        dev_addr: { type: string }
+        f_cnt_up: { type: integer, format: int64 }
+        f_port: { type: integer }
+        data: { type: string, description: The FRMPayload, base64. }
+        raw_payload: { type: string, description: The whole frame as hex. }
+        gateway_id: { type: string }
+        frequency_hz: { type: integer }
+        data_rate_index: { type: integer }
+        rssi: { type: number }
+        snr: { type: number }
+        retransmission: { type: boolean }
+        decoded: { description: The stored reading, passed through untouched. }
+        decode_error: { type: string }
+        has_codec:
+          type: boolean
+          description: Distinguishes "no formatter configured" from "the formatter refused this frame".
+
+    TraceEvent:
+      type: object
+      properties:
+        event_id: { type: integer, format: int64 }
+        occurred_at: { type: string, format: date-time }
+        kind:
+          type: string
+          enum: [join_request, join_accept, join_reject, uplink, downlink, uplink_drop, mac, error]
+        reason: { type: string, description: The machine-readable vocabulary in ns/internal/engine/events.go. }
+        detail: { type: string }
+        dev_eui: { type: string, description: Absent when the frame could not be attributed to a session — that absence is the finding. }
+        dev_addr: { type: string }
+        gateway_id: { type: string }
+        f_cnt_up: { type: integer, format: int64 }
+        f_port: { type: integer, description: Absent for joins and MAC exchanges; a 0 here would claim a real port. }
+
+    Integration:
+      type: object
+      description: There is no secret field in any response, so leaking one is impossible by omission rather than by care.
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [webhook, mqtt] }
+        name: { type: string }
+        enabled: { type: boolean }
+        webhook:
+          type: object
+          properties:
+            url: { type: string, example: https://example.internal/hook }
+        mqtt:
+          type: object
+          properties:
+            broker_url: { type: string, example: tls://broker.example:8883 }
+            topic:
+              type: string
+              description: >
+                Template with {dev_eui}, {kind} and {group} placeholders;
+                ungrouped devices render the level as "unknown".
+              example: fieldnode/{group}/{dev_eui}/{kind}
+            client_id: { type: string }
+            username: { type: string }
+            qos: { type: integer, enum: [0, 1, 2] }
+            retain: { type: boolean }
+            insecure_skip_verify: { type: boolean }
+        has_secret: { type: boolean }
+        connected: { type: boolean, description: From the running supervisor — "saved" and "actually delivering" are different facts. }
+        delivery_error: { type: string }
+        managed_by_environment: { type: boolean, description: True for destinations from NS_WEBHOOK_URLS, which have no row and are read-only. }
+
+    IntegrationRequest:
+      type: object
+      required: [id, kind]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [webhook, mqtt] }
+        name: { type: string }
+        enabled: { type: boolean, default: true }
+        webhook:
+          type: object
+          properties:
+            url: { type: string }
+        mqtt:
+          type: object
+          properties:
+            broker_url: { type: string }
+            topic: { type: string }
+            client_id: { type: string }
+            username: { type: string }
+            qos: { type: integer }
+            retain: { type: boolean }
+            insecure_skip_verify: { type: boolean }
+        secret:
+          type: string
+          description: >
+            Write-only. Absent means leave the stored credential alone; an
+            empty string clears it. For webhooks it is sent as
+            `Authorization: Bearer <secret>`; for MQTT it is the password.
+
+    Status:
+      type: object
+      properties:
+        uptime_seconds: { type: number }
+        region: { type: string, example: EU868 }
+        net_id: { type: string, example: "000000" }
+        downlink_power_dbm: { type: integer }
+        gateways_total: { type: integer }
+        gateways_online: { type: integer }
+        supported_regions:
+          type: array
+          items: { type: string }
+        transports:
+          type: array
+          items: { type: string, example: semtech-udp }
+        gateways:
+          type: array
+          items:
+            type: object
+            properties:
+              gateway_eui: { type: string }
+              transport: { type: string }
+              protocol: { type: string }
+              address: { type: string }
+              online: { type: boolean }
+              last_seen: { type: string, format: date-time }
+              packets: { type: integer, format: int64 }
+              downlinks_sent: { type: integer, format: int64 }
+              downlink_errors: { type: integer, format: int64 }
+              last_tx_ack_error: { type: string, example: TOO_LATE }
+              rx_received: { type: integer }
+              rx_ok: { type: integer }
+              tx_received: { type: integer }
+        integrations:
+          type: object
+          properties:
+            sinks:
+              type: array
+              items: { type: string }
+            published: { type: integer, format: int64 }
+            delivery_failures: { type: integer, format: int64 }
+            dropped: { type: integer, format: int64, description: A growing count means a receiver is too slow. }
+            queued: { type: integer, format: int64 }
+            decoding:
+              type: object
+              properties:
+                enabled: { type: boolean }
+                frames_decoded: { type: integer, format: int64 }
+                frames_failed: { type: integer, format: int64 }
+                compiled_formatters: { type: integer }
+                broken_formatters: { type: integer }
+                broken_models:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      model_id: { type: string }
+                      reason: { type: string }

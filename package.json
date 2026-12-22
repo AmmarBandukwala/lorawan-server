@@ -13,14 +13,17 @@
     "smoke": "vite build --config vite.smoke.config.mjs --logLevel warn && node smoke/dist/entry.js"
   },
   "dependencies": {
+    "js-yaml": "^5.6.1",
     "lucide-react": "^1.70.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1"
+    "remark-gfm": "^4.0.1",
+    "swagger-ui-dist": "^5.36.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/js-yaml": "^4.0.9",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

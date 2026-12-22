@@ -221,92 +221,10 @@ counter it has already seen.
 Enabled by setting `NS_API_TOKEN` (at least 16 characters); without it the API is
 not created at all rather than left open, because it can make a device transmit.
 
-```sh
-# Queue a downlink for the device's next RX window.
-curl -s -X POST localhost:8091/api/v1/devices/0011223344556677/downlink \
-  -H "Authorization: Bearer $NS_API_TOKEN" \
-  -d '{"f_port": 10, "data": "deadbeef", "confirmed": false}'
-
-curl -s localhost:8091/api/v1/devices/0011223344556677/session \
-  -H "Authorization: Bearer $NS_API_TOKEN" | jq
-
-curl -s -X DELETE localhost:8091/api/v1/devices/0011223344556677/downlink \
-  -H "Authorization: Bearer $NS_API_TOKEN"
-```
-
-`data` is hex, because these payloads get copied out of datasheets and serial
-traces. Statuses are meant to be acted on: 404 means the device is not
-provisioned or has not joined, 409 means one frame is already queued, 400 means
-the request itself is wrong. The session endpoint reports data rates, counters
-and battery — never session keys.
-
-### Reading the event history
-
-`GET /api/v1/events` is the trace: every join, every frame the network refused, and
-the reason it refused. A session read says where a device ended up; this says how it
-got there, which is the difference between a device that is slow and a device whose
-frames have been failing their MIC since this morning.
-
-```sh
-# The last fifty things the network recorded.
-curl -s localhost:8091/api/v1/events -H "Authorization: Bearer $NS_API_TOKEN" | jq
-
-# One device's history, only the refusals.
-curl -s "localhost:8091/api/v1/events?dev_eui=0011223344556677&kind=uplink_drop&limit=20" \
-  -H "Authorization: Bearer $NS_API_TOKEN" | jq
-```
-
-`kind` is one of `join_request`, `join_accept`, `join_reject`, `uplink`, `downlink`,
-`uplink_drop`, `mac`, `error`. Anything else is a 400 that lists them, because an
-unrecognised kind would otherwise come back empty and read as a quiet network.
-`reason` is the machine-readable vocabulary in
-[`internal/engine/events.go`](internal/engine/events.go), which is the file to read
-when the question is why a frame did not get through.
-
-Two absences are load-bearing. A frame the server could not attribute to a session
-is recorded with no device behind it — that is the finding — so it appears in the
-unfiltered list and not in a device's own history. And `f_port` is omitted when the
-event belongs to no application port: a `0` there would be a claim about a real
-port, which LoRaWAN reserves for network MAC commands keyed with NwkSKey.
-
-### Editing a device without its keys
-
-`PUT /api/v1/devices/{dev_eui}` is a replace, so it demands credentials again.
-Since no response ever carries keys, a client that follows that rule could load a
-device, change its name, and then be unable to save it. `PATCH` closes the loop:
-it takes only operator-facing fields, and the read-modify-write happens inside
-the process, so the keys are read from the store and written back untouched.
-
-```sh
-# Rename and stop the network from steering this device's data rate.
-curl -s -X PATCH localhost:8091/api/v1/devices/0011223344556677 \
-  -H "Authorization: Bearer $NS_API_TOKEN" \
-  -d '{"name": "Boiler 3", "disable_adr": true}'
-
-# Lift a data-rate limit. -1 means "whatever the band allows"; 0 would mean DR0.
-curl -s -X PATCH localhost:8091/api/v1/devices/0011223344556677 \
-  -H "Authorization: Bearer $NS_API_TOKEN" -d '{"max_data_rate": -1}'
-```
-
-Every field is optional and **omitted means leave alone** — that is the whole
-contract, and a client that posts the fields it did not change will quietly
-re-enable ADR on a device whose name was the only thing edited. The join-nonce
-counter and the DevNonce replay log survive a patch for the same reason
-`PUT` carries them over: they are replay protection, not operator input, and
-resetting them would let a captured join-accept from months ago become valid
-again.
-
-`DELETE` removes the device **and its session**. That is the point: revoking a
-device has to stop it talking, and a surviving session would let it keep
-exchanging frames with keys the operator just withdrew. To pause rather than
-remove, patch `enabled` to `false` instead.
-
-Webhooks POST one JSON object per event to each `NS_WEBHOOK_URLS` entry with
-`Authorization: Bearer $NS_WEBHOOK_TOKEN`. Server-side failures are retried with
-backoff; 4xx responses are not, because a receiver that rejects an event does not
-want it three times. `/status` publishes the dispatcher's counters, where a
-growing `dropped` is the signal that a receiver is too slow.
-
+The reference lives in [`docs/02-api/`](../docs/02-api/01-overview.md):
+authentication, the error envelope, downlink and PATCH semantics, and the
+event-history endpoint; [event payloads](../docs/02-api/02-event-payloads.md)
+covers the webhook and MQTT delivery contract.
 
 ## Shared state across processes
 
