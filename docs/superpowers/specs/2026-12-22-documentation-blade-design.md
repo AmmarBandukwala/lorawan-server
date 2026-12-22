@@ -120,15 +120,23 @@ content.
     markdown. Code-split via `React.lazy` in `App.tsx`.
   - `Markdown.tsx` — `react-markdown` + `remark-gfm` with `docs-*` classes in
     `App.css` matching the console's design language (tables, code, headings).
-  - `ApiExplorer.tsx` — client-only: injects `/swagger/swagger-ui-bundle.js` +
-    `/swagger/swagger-ui.css` once, then `SwaggerUIBundle({ spec, domNode,
-    persistAuthorization: false, supportedSubmitMethods: [] })`. The spec is
+  - `ApiExplorer.tsx` — client-only: the two `swagger-ui-dist` files reach the
+    bundle through Vite `?url` asset imports (`swagger-ui-dist/swagger-ui-bundle.js?url`,
+    `swagger-ui-dist/swagger-ui.css?url`), which emit hashed assets in build and
+    serve them in dev — no copy plugin, nothing over 1 MB committed to git.
+    The component injects the CSS `<link>` and the `<script>` in an effect, then
+    calls `SwaggerUIBundle({ spec, domNode, persistAuthorization: false,
+    supportedSubmitMethods: [], tryItOutEnabled: false })`. The spec is
     `docs/02-api/openapi.yaml` imported raw and parsed with `js-yaml` — the
     same file GitHub renders.
-- `vite-plugin-static-copy` serves/copies the two `swagger-ui-dist` files at
-  `/swagger/` in dev and build; nothing over 1 MB is committed to git.
-- Dependencies: `react-markdown`, `remark-gfm`, `js-yaml` (runtime);
-  `swagger-ui-dist`, `vite-plugin-static-copy` (dev).
+- Dependencies: `react-markdown`, `remark-gfm`, `js-yaml`, `swagger-ui-dist`
+  (runtime). No new dev dependencies.
+- Relative links and images inside docs pages are rewritten at render time:
+  a `.md` link that resolves to another catalog page becomes an in-blade page
+  selection (never a browser navigation to a path the SPA does not serve), and
+  an image path is resolved against a raw-glob map of `docs/**/*.{png,jpg,svg}`
+  so screenshots load from the bundle instead of 404ing against the app root.
+  Anything else (http(s), mailto, bare anchors) renders as written.
 
 ### The OpenAPI spec
 
@@ -164,7 +172,10 @@ the source of truth), and the error envelope the API actually returns.
 
 The harness gains checks that: the Docs nav entry exists; the catalog lists
 every section and page in order; a markdown page renders its H1 and a table;
-`openapi.yaml` parses and declares the expected operation count; `ApiExplorer`
+a relative `.md` link renders as an in-blade link and a screenshot resolves to
+a bundled asset URL; `openapi.yaml` parses, declares the expected operation
+count, and contains every route registered in `ns/cmd/ns/api.go` (imported
+raw and parsed as text — the spec cannot drift from the router); `ApiExplorer`
 SSR-renders its placeholder without touching `window`.
 
 ## Calls left to the builder
