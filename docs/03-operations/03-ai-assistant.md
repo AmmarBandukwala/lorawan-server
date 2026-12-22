@@ -54,18 +54,18 @@ numbers rather than a Mac penalty:
 | | |
 | --- | --- |
 | Model on disk | 4.7 GB |
-| Resident with the model loaded at 16k | about 5.4–5.8 GB of the Docker VM |
-| Cold question, model not yet loaded | about 64 s to an answer |
-| Same question again | about 6 s |
-| Prompt processing | roughly 55–140 tokens a second |
-| Answer generation | roughly 4–11 tokens a second |
+| Resident with the model loaded at 16k | 5.4–5.8 GB of the Docker VM |
+| Cold question, model not yet loaded | 64 s to an answer |
+| Same question again | 6 s |
+| Prompt processing | 55–140 tokens a second |
+| Answer generation | 4–11 tokens a second |
 
 The second row is the one that bites. Docker Desktop's VM gets whatever memory
 the desktop app is configured to hand it, 8 GiB by default, and the model
-takes most of it; the rest of the stack together uses about 50 MiB. Raising
+takes most of it; the rest of the stack together uses 50 MiB. Raising
 that in Docker Desktop's settings helps more than anything in this repository
-does. If the host cannot spare about 6 GiB, use the smaller model instead —
-`LLM_MODEL=qwen2.5:3b-instruct-q4_K_M`, about 2 GB — and expect it to be worse
+does. If the host cannot spare at least 6 GiB, use the smaller model instead —
+`LLM_MODEL=qwen2.5:3b-instruct-q4_K_M`, 1.9 GB — and expect it to be worse
 at tool calling, not merely slower.
 
 The fourth row is why the first question feels broken and the second does not:
@@ -123,7 +123,7 @@ for vLLM.
 
 ## What to expect from the answers
 
-The honest limitation on quality is model size. Below roughly a 7-8B model
+The honest limitation on quality is model size. Below 7–8B parameters
 quantised, tool calling gets unreliable: the model answers from general
 LoRaWAN knowledge instead of looking, and produces advice that reads well and
 describes a network it never read. The page lists which lookups it actually

@@ -9,13 +9,13 @@ lives in a single PostgreSQL database beside it.
 
 ![The network overview](docs/screenshots/overview.png)
 
-It is intended for a private deployment of tens to a few thousand devices, where
+It is intended for a private deployment of tens to thousands of devices, where
 the operator needs to explain why a device stopped reporting without routing the
 telemetry through a third-party cloud to find out.
 
 ## Quick start
 
-Requirements: Docker with Compose v2, roughly a gigabyte of free memory, and
+Requirements: Docker with Compose v2, at least 1 GB of free memory, and
 TCP 8082, TCP 30001 and UDP 6858 free on the host.
 
 ```sh
@@ -31,8 +31,8 @@ and `NS_API_TOKEN`, the bearer token for the provisioning and downlink API.
 docker compose up --build -d
 ```
 
-and open **http://127.0.0.1:8082**. The first start takes a few minutes while
-the images build; later starts are fast.
+and open **http://127.0.0.1:8082**. The first start builds the images before
+anything comes up; later starts are fast.
 
 Verify the whole path — socket, protocol, session, storage, console — without
 any radio hardware:

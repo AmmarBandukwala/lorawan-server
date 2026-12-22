@@ -1252,8 +1252,8 @@ assert('the getting-started section has its six pages in order',
   ]))
 assert('every page has a title and a blurb',
   gettingStarted.pages.every((p) => p.title.length > 0 && p.blurb.length > 0))
-assert('the page title comes from the H1',
-  gettingStarted.pages[0].title === 'Install and start the stack')
+assert('the TOC title is the H1 in Title Case',
+  gettingStarted.pages[0].title === 'Install and Start the Stack')
 
 const operations = docsSections.find((s) => s.id === '03-operations')
 if (!operations) throw new Error('the operations section is missing from the catalog')
@@ -1278,7 +1278,13 @@ assert('the contributing section is the root file, one page, titled by its H1',
 
 const docsHtml = renderToString(h(DocsView))
 check('DocsView opens on the first page', docsHtml, 'Install and start the stack')
-check('DocsView lists the other pages in the TOC', docsHtml, 'Tour the console')
+check('DocsView lists the other pages in the TOC', docsHtml, 'Tour the Console')
+assert('the TOC is Title Case while the body H1 stays sentence case',
+  docsHtml.includes('Install and Start the Stack') && docsHtml.includes('<h1>Install and start the stack</h1>'))
+assert('the TOC keeps small words lowercase inside a heading',
+  docsHtml.includes('Ask the Network with a Local Model'))
+assert('the TOC leaves acronyms as written',
+  docsHtml.includes('API Reference (Swagger UI)'))
 assert('DocsView renders standalone', docsHtml.length > 1000)
 
 const tourPage = gettingStarted.pages.find((p) => p.id.endsWith('02-tour-the-console.md'))

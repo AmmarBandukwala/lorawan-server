@@ -51,6 +51,32 @@ const SECTION_TITLES: Record<string, string> = {
   '03-operations': 'Operations',
 }
 
+// Title Case for the table of contents. Body headings stay sentence case
+// (Microsoft convention); the TOC labels are display strings, and Title Case
+// reads as navigation. Every word is capitalised except articles,
+// coordinating conjunctions, and short prepositions when they sit inside the
+// heading — first and last word are always capitalised. Words that already
+// carry capitals (DevEUI, MCP, Swagger UI) are left exactly as written.
+const SMALL_WORDS = new Set([
+  'a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'from', 'if', 'in',
+  'into', 'nor', 'of', 'on', 'or', 'per', 'so', 'the', 'to', 'up', 'via',
+  'with', 'yet',
+])
+
+function titleCase(heading: string): string {
+  const words = heading.trim().split(/\s+/)
+  return words
+    .map((word, i) => {
+      const bare = word.toLowerCase().replace(/[^a-z0-9]/g, '')
+      if (i > 0 && i < words.length - 1 && SMALL_WORDS.has(bare)) return word
+      const first = word.search(/[A-Za-z]/)
+      if (first < 0) return word
+      if (word !== word.toLowerCase()) return word
+      return word.slice(0, first) + word[first].toUpperCase() + word.slice(first + 1)
+    })
+    .join(' ')
+}
+
 function prettify(name: string): string {
   const words = name.replace(/^\d+-/, '').replace(/-/g, ' ')
   return words.charAt(0).toUpperCase() + words.slice(1)
@@ -58,11 +84,11 @@ function prettify(name: string): string {
 
 function parsePage(id: string, body: string): DocsPage {
   const lines = body.split(/\r?\n/)
-  let title = prettify(id.split('/').pop() ?? id)
+  let title = titleCase(prettify(id.split('/').pop() ?? id))
   let blurb = ''
   const h1 = lines.findIndex((line) => line.startsWith('# '))
   if (h1 >= 0) {
-    title = lines[h1].slice(2).trim()
+    title = titleCase(lines[h1].slice(2).trim())
     for (const line of lines.slice(h1 + 1)) {
       const text = line.trim()
       if (!text || text.startsWith('#') || text.startsWith('![')) continue
@@ -92,7 +118,7 @@ for (const id of byPath) {
   if (!section) {
     const title = dir === 'docs'
       ? page.title
-      : SECTION_TITLES[sectionId] ?? prettify(sectionId)
+      : titleCase(SECTION_TITLES[sectionId] ?? prettify(sectionId))
     section = { id: sectionId, title, pages: [] }
     sectionsById.set(sectionId, section)
     sectionOrder.push(sectionId)
@@ -110,7 +136,7 @@ const apiSection = sectionsById.get('02-api')
 if (apiSection) {
   apiSection.pages.unshift({
     id: 'openapi',
-    title: 'API reference (Swagger UI)',
+    title: titleCase('API reference (Swagger UI)'),
     blurb: 'Every application-API endpoint with request and response examples.',
     body: '',
   })

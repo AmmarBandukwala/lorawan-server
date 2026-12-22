@@ -6,8 +6,8 @@ talks to the network server — the first frame is the registration.
 ## Point the forwarder at the server
 
 For a Semtech UDP packet forwarder, set `server_port` in `global_conf.json`
-to **6858** on this host. The gateway appears in the console within about
-thirty seconds: a forwarder that sends `PULL_DATA` is taken as present, and
+to **6858** on this host. The gateway appears in the console within 30
+seconds: a forwarder that sends `PULL_DATA` is taken as present, and
 the address it sent from is where downlinks are sent.
 
 LoRa Basics Station gateways — MultiTech, Kerlink, or anything that speaks

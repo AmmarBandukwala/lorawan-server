@@ -7,7 +7,7 @@ hardware.
 ## Prerequisites
 
 - Docker with Compose v2.
-- Roughly a gigabyte of free memory.
+- At least 1 GB of free memory.
 - TCP 8082, TCP 30001 and UDP 6858 free on the host.
 
 ## Start the stack
@@ -44,8 +44,8 @@ hardware.
 
 Compose refuses to start when a required variable is unset rather than
 substituting a development default, so a stack that started has real
-credentials in it. The first start takes a few minutes while the images build;
-later starts are fast.
+credentials in it. The first start builds the images before anything comes
+up; later starts skip that and are fast.
 
 The console has no login of its own, which is why it binds to loopback. For
 LAN or WAN access, put it behind an authenticated TLS reverse proxy; do not
