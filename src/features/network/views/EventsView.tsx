@@ -8,7 +8,7 @@ export function EventsView({ events }: { events: NetworkEvent[] }) {
   return (
     <section className="panel event-view">
       <div className="panel-heading">
-        <div><h2>Network events</h2><p>Recent activity from your local network</p></div>
+        <div><h2>Network Events</h2><p>Recent activity from your local network</p></div>
         <span className="panel-caption">Most recent</span>
       </div>
       <div className="activity-list event-list">

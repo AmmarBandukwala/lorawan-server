@@ -72,9 +72,9 @@ export function assistantState(
 
 export const ASSISTANT_STATE_HEADLINE: Record<AssistantState, string> = {
   checking: 'Checking…',
-  'not-configured': 'Not enabled on this deployment',
+  'not-configured': 'Not Enabled on This Deployment',
   ready: 'Ready',
-  unreachable: 'Cannot be checked right now',
+  unreachable: 'Cannot Be Checked Right Now',
 }
 
 export const ASSISTANT_STATE_ACTION: Record<AssistantState, string> = {

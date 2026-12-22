@@ -1,4 +1,4 @@
-# Install and start the stack
+# Install and Start the Stack
 
 Install Fieldnode with Docker Compose, start the stack, and verify the whole
 path — socket, protocol, session, storage, console — without any radio
@@ -10,7 +10,7 @@ hardware.
 - At least 1 GB of free memory.
 - TCP 8082, TCP 30001 and UDP 6858 free on the host.
 
-## Start the stack
+## Start the Stack
 
 1. Copy the example environment file:
 
@@ -53,7 +53,7 @@ publish the port directly. The gateway UDP port is the one listener that must
 be reachable from the network — restrict it to the gateway subnet at the
 firewall.
 
-## What runs
+## What Runs
 
 | Service | What it does | Reachable at |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ firewall.
 The database and the API are on an internal Docker network with no published
 ports, so nothing outside the host can reach them.
 
-## Verify without radio hardware
+## Verify Without Radio Hardware
 
 No gateway or sensor is required to exercise the software. `nsbench` is a
 simulated gateway and a simulated class-A device that talk to a running server

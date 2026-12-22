@@ -50,7 +50,7 @@ export function Integrations() {
       <section className="panel model-panel">
         <div className="panel-heading">
           <div>
-            <h2>Event destinations</h2>
+            <h2>Event Destinations</h2>
             <p>Push each decoded reading to your own systems as it arrives</p>
           </div>
           <button className="button button-primary" onClick={() => setEditing({ id: '', isNew: true })}>
@@ -225,7 +225,7 @@ export function IntegrationEditor({ id, isNew, known, onClose, onCreated }: {
     <section className="panel model-editor">
       <div className="panel-heading">
         <div>
-          <h2>{isNew ? 'New destination' : name || destinationID}</h2>
+          <h2>{isNew ? 'New Destination' : name || destinationID}</h2>
           <p>Where decoded events are pushed, and how the network server reaches it</p>
         </div>
         <button className="icon-button" onClick={onClose} aria-label="Close"><X size={16} /></button>
@@ -238,7 +238,7 @@ export function IntegrationEditor({ id, isNew, known, onClose, onCreated }: {
             description: the point of showing both at once is to compare them,
             and text that changes with the selection cannot be compared. */}
         <fieldset className="option-group">
-          <legend>Destination type</legend>
+          <legend>Destination Type</legend>
           <div className="option-row">
             <label className={`option${kind === 'mqtt' ? ' is-selected' : ''}`}>
               <input type="radio" name="integration-kind" checked={kind === 'mqtt'} onChange={() => setKind('mqtt')} />

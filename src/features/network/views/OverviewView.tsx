@@ -105,7 +105,7 @@ export function OverviewView({
     <section className="middle-grid">
       <article className="panel traffic-panel">
         <div className="panel-heading">
-          <div><h2>Message traffic</h2><p>Uplinks received in the last 24 hours</p></div>
+          <div><h2>Message Traffic</h2><p>Uplinks received in the last 24 hours</p></div>
           <span className="panel-caption">Last 24 hours</span>
         </div>
         <div className="traffic-summary"><strong>{overview.uplinks24h.toLocaleString()}</strong><small>received uplinks</small></div>
@@ -128,7 +128,7 @@ export function OverviewView({
       <article className="panel gateway-panel">
         <div className="panel-heading">
           <div>
-            <h2>Gateway health</h2>
+            <h2>Gateway Health</h2>
             <p>{gatewayTotals.online} online · {gatewayTotals.total} known{gatewayTotals.source === 'network-server' ? '' : ' (presence unknown)'}</p>
           </div>
           <button className="text-action" onClick={() => setView('Gateways')}>View all <ArrowUpRight size={14} /></button>
@@ -159,7 +159,7 @@ export function OverviewView({
     <section className="bottom-grid">
       <article className="panel activity-panel">
         <div className="panel-heading">
-          <div><h2>Recent activity</h2><p>Latest network events</p></div>
+          <div><h2>Recent Activity</h2><p>Latest network events</p></div>
           <button className="text-action" onClick={() => setView('Events')}>All events <ArrowUpRight size={14} /></button>
         </div>
         <div className="activity-list">
@@ -170,7 +170,7 @@ export function OverviewView({
 
       <article className="panel downlink-panel">
         <div className="panel-heading">
-          <div><h2>Downlink queue</h2><p>Scheduled device messages</p></div>
+          <div><h2>Downlink Queue</h2><p>Scheduled device messages</p></div>
           <ArrowDown size={16} className="muted-icon" />
         </div>
         <div className="queue-empty">

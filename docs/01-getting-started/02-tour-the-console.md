@@ -1,9 +1,9 @@
-# Tour the console
+# Tour the Console
 
 The console is one page per question you ask about the network. This tour
 walks each screen once, in the order you will probably need them.
 
-## Network overview
+## Network Overview
 
 The landing page answers "is the network fine" at a glance: device and gateway
 counts, uplinks in the last 24 hours, queued and sent downlinks, and the

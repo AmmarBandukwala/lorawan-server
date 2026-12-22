@@ -1,4 +1,4 @@
-# Decode payloads with a device model
+# Decode Payloads with a Device Model
 
 A device model describes a kind of sensor and carries the payload formatter —
 the JavaScript a vendor publishes in its datasheet — that converts the
@@ -7,7 +7,7 @@ database and managed under **Models** in the console.
 
 ![Device models and the formatter editor](../screenshots/models.png)
 
-## Create a model
+## Create a Model
 
 1. Go to **Models → New model** and give it an id.
 2. Paste the vendor's formatter script.
@@ -17,7 +17,7 @@ database and managed under **Models** in the console.
 5. Save only once the output is correct. A script that does not compile is
    rejected at save time with the parser's message.
 
-## Assign the model to a device
+## Assign the Model to a Device
 
 Go to **Devices → a device → Settings → Device model** and choose it. The
 device's readings appear in its console panel.
@@ -26,7 +26,7 @@ Changing or deleting a model affects new uplinks only — stored readings retain
 whatever decoded them, so history is not rewritten when a formatter is
 corrected.
 
-## Know what the network actually decoded
+## Know What the Network Actually Decoded
 
 Devices with no model still function: they join, they report, and their frames
 are stored and displayed as hex. A model determines how bytes are interpreted,

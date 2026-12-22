@@ -19,7 +19,7 @@ export function DeviceHeader({ view, setView, query, setQuery, filter, setFilter
     <div className="device-header">
       <div className="panel-heading">
         <div>
-          <h2>{view === 'Devices' ? 'Device inventory' : 'Devices'}</h2>
+          <h2>{view === 'Devices' ? 'Device Inventory' : 'Devices'}</h2>
           <p>Most recently active end devices</p>
         </div>
         {view !== 'Devices' && (

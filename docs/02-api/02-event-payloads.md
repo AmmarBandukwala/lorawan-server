@@ -1,11 +1,11 @@
-# Event payloads
+# Event Payloads
 
 The network pushes events to configured destinations — webhooks and MQTT
 brokers, managed under **Integrations** or configured through environment
 variables — without being asked. This page documents what one of those events
 looks like and how delivery behaves, so a consumer can be written against it.
 
-## The event object
+## The Event Object
 
 Every destination receives the same JSON object, one per event:
 
@@ -49,7 +49,7 @@ fault. `data` stays present regardless: the formatter is vendor code, and a
 consumer that disagrees with its interpretation still has the bytes to do
 better.
 
-## MQTT delivery
+## MQTT Delivery
 
 Each destination has a topic template with three placeholders:
 
@@ -72,7 +72,7 @@ starting: the client keeps retrying in the background and delivery gaps are
 reported through the counters on `/status` and the `connected` flag on the
 integration.
 
-## Webhook delivery
+## Webhook Delivery
 
 Each webhook destination receives one `POST` per event with
 `Content-Type: application/json` and, when a secret is stored,
@@ -90,7 +90,7 @@ fills, events are dropped and counted rather than blocking uplink handling —
 so the dispatcher counters on `/status` are the place to look, and a growing
 `dropped` count is the signal that a receiver is too slow.
 
-## Testing a destination before trusting it
+## Testing a Destination Before Trusting It
 
 `POST /api/v1/integrations/{id}/test` sends one probe event
 (`kind: integration_test`) through a sink built fresh from the stored row, so

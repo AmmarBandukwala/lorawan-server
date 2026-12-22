@@ -70,10 +70,10 @@ export function agentAccessState(
  */
 export const AGENT_STATE_HEADLINE: Record<AgentAccessState, string> = {
   checking: 'Checking…',
-  'not-configured': 'Not enabled on this deployment',
-  reachable: 'Running and reachable',
-  unreachable: 'Configured, but not answering',
-  unknown: 'Cannot be checked right now',
+  'not-configured': 'Not Enabled on This Deployment',
+  reachable: 'Running and Reachable',
+  unreachable: 'Configured, but Not Answering',
+  unknown: 'Cannot Be Checked Right Now',
 }
 
 /**

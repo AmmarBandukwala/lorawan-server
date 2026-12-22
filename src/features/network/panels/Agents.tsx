@@ -138,7 +138,7 @@ export function StatusPanel({ state, report, loadError, loading, onRecheck }: {
     <section className="panel agent-status">
       <div className="panel-heading">
         <div>
-          <h2>Agent access</h2>
+          <h2>Agent Access</h2>
           <p>Whether an agent can reach this network through the MCP listener</p>
         </div>
         <button className="button button-secondary" onClick={onRecheck} disabled={loading}>
@@ -197,7 +197,7 @@ function ConnectPanel({ host, setHost, port, setPort }: {
     <section className="panel connect-panel">
       <div className="panel-heading">
         <div>
-          <h2>Connect an agent</h2>
+          <h2>Connect an Agent</h2>
           <p>Either the agent host spawns the server as a child process, or it connects over the network</p>
         </div>
       </div>
@@ -288,7 +288,7 @@ function CapabilityPanel() {
     <section className="panel model-panel">
       <div className="panel-heading">
         <div>
-          <h2>What an agent can ask for</h2>
+          <h2>What an Agent Can Ask For</h2>
           <p>Every tool this build of the MCP server offers, and whether it changes anything</p>
         </div>
         <span className="uptime-badge">
@@ -356,7 +356,7 @@ function LimitsPanel() {
     <section className="panel connect-panel">
       <div className="panel-heading">
         <div>
-          <h2>Before you connect one</h2>
+          <h2>Before You Connect One</h2>
           <p>Four things about this that are not the way a normal API behaves</p>
         </div>
         <span className="uptime-badge"><Bot size={12} />Read these first</span>

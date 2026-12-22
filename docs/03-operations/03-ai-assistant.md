@@ -1,4 +1,4 @@
-# Ask the network with a local model
+# Ask the Network with a Local Model
 
 The console has a built-in assistant: ask "why has node 0011223344556677 not
 reported since Tuesday" and it looks the answer up rather than guessing at it.
@@ -39,7 +39,7 @@ The page names the model and shows the endpoint every question goes to,
 because the argument for a local model is that nothing leaves your network,
 and that is only reassuring if you can check it.
 
-## What to expect from a local model
+## What to Expect from a Local Model
 
 The assumption this stack is sized for is **CPU, on ARM64 or x86**. The Ollama
 image carries both architectures and nothing in the compose file is
@@ -103,7 +103,7 @@ toolkit exists, so what is verified here is that the configuration renders and
 merges correctly, not that inference lands on a card. The CPU path above is
 the one that was run end to end.
 
-## The context window has to be 16k
+## The Context Window Has to Be 16k
 
 Measured against the real Qwen2.5 tokenizer, the first request of a question
 costs **4,199 tokens** before the model reads a single result: 1,870 for the
@@ -121,7 +121,7 @@ and `temperature` and nothing else: `OLLAMA_CONTEXT_LENGTH=16384` on an Ollama
 server, `PARAMETER num_ctx 16384` in a Modelfile, or `--max-model-len 16384`
 for vLLM.
 
-## What to expect from the answers
+## What to Expect from the Answers
 
 The honest limitation on quality is model size. Below 7–8B parameters
 quantised, tool calling gets unreliable: the model answers from general

@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Fieldnode network server API
+  title: Fieldnode Network Server API
   version: 1.0.0
   description: |
     The application-facing API of the Fieldnode network server: device
@@ -44,7 +44,7 @@ paths:
   /api/v1/devices:
     get:
       tags: [Devices]
-      summary: List every provisioned device
+      summary: List Every Provisioned Device
       description: |
         The whole inventory, credentials omitted by construction. A Fieldnode
         deployment is a facility, not a country — thousands of devices is the
@@ -78,7 +78,7 @@ paths:
               example: { error: device list failed }
     post:
       tags: [Devices]
-      summary: Provision a new device
+      summary: Provision a New Device
       description: |
         Exactly one credential set must be present: `app_key` for OTAA, or
         `dev_addr` with `nwk_s_key` and `app_s_key` for ABP. Creating over an
@@ -115,7 +115,7 @@ paths:
     parameters: [{ $ref: '#/components/parameters/DevEUI' }]
     get:
       tags: [Devices]
-      summary: Read one device
+      summary: Read One Device
       description: |
         The fastest way to learn a device was never provisioned: a 404 here
         beats fetching and scanning the whole inventory.
@@ -129,7 +129,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
     put:
       tags: [Devices]
-      summary: Replace a device
+      summary: Replace a Device
       description: |
         A replace, not a patch: the body must carry credentials again, because
         a device record without keys is not a valid state. The join-nonce
@@ -152,7 +152,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
     patch:
       tags: [Devices]
-      summary: Update a device without its keys
+      summary: Update a Device Without Its Keys
       description: |
         Every field is optional and **omitted means leave alone** — that is
         the whole contract, and a client that posts the fields it did not
@@ -179,7 +179,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
     delete:
       tags: [Devices]
-      summary: Revoke a device
+      summary: Revoke a Device
       description: |
         Removes the device **and its session** — revoking a device has to stop
         it talking. To pause rather than remove, `PATCH` `enabled` to `false`
@@ -193,7 +193,7 @@ paths:
     parameters: [{ $ref: '#/components/parameters/DevEUI' }]
     post:
       tags: [Downlinks]
-      summary: Queue a downlink for the device's next RX window
+      summary: Queue a Downlink for the Device's Next RX Window
       description: |
         202, not 200: the frame is accepted for the next window, not
         transmitted. Learn the outcome from the device's next uplink or from a
@@ -225,7 +225,7 @@ paths:
               example: { error: a downlink is already queued for this device }
     delete:
       tags: [Downlinks]
-      summary: Discard the queued downlink
+      summary: Discard the Queued Downlink
       responses:
         '200':
           description: The waiting frame is gone.
@@ -239,7 +239,7 @@ paths:
     parameters: [{ $ref: '#/components/parameters/DevEUI' }]
     post:
       tags: [Downlinks]
-      summary: Queue a DevStatusReq for battery and link margin
+      summary: Queue a DevStatusReq for Battery and Link Margin
       description: |
         Reads like a query, is a write: it occupies the same single queue slot
         as an application frame, so it is refused with 409 while a frame is
@@ -262,7 +262,7 @@ paths:
     parameters: [{ $ref: '#/components/parameters/DevEUI' }]
     get:
       tags: [Downlinks]
-      summary: Read the network's current view of a device's radio parameters
+      summary: Read the Network's Current View of a Device's Radio Parameters
       description: |
         Data rates, counters and battery — never session keys. A reader of
         this endpoint is debugging a link, and is not automatically trusted
@@ -279,7 +279,7 @@ paths:
   /api/v1/models:
     get:
       tags: [Models]
-      summary: List device models
+      summary: List Device Models
       description: |
         Names and metadata without the formatter scripts — a fleet's worth of
         scripts is hundreds of kilobytes and the picker needs names.
@@ -306,7 +306,7 @@ paths:
         example: cold-chain-probe-v2
     get:
       tags: [Models]
-      summary: Read one model, including its formatter script
+      summary: Read One Model, Including Its Formatter Script
       description: |
         The script is returned on read. It is not a secret — it came from a
         vendor's datasheet — and an operator who cannot see what a fleet is
@@ -322,7 +322,7 @@ paths:
         '503': { $ref: '#/components/responses/NoPostgresStore' }
     post:
       tags: [Models]
-      summary: Install a new model
+      summary: Install a New Model
       description: |
         The script is compiled at save time: a syntax error is refused here,
         with the parser's own message, rather than accepted and then failing
@@ -357,7 +357,7 @@ paths:
         '503': { $ref: '#/components/responses/NoPostgresStore' }
     put:
       tags: [Models]
-      summary: Replace (or create) a model at a known slug
+      summary: Replace (or Create) a Model at a Known Slug
       description: |
         An upsert. A model describes a physical thing, so PUT to a known slug
         and PUT to a new one are both ordinary acts.
@@ -377,7 +377,7 @@ paths:
         '503': { $ref: '#/components/responses/NoPostgresStore' }
     delete:
       tags: [Models]
-      summary: Delete a model
+      summary: Delete a Model
       description: |
         The devices that referenced it survive: they keep reporting and simply
         stop being decoded, which is why the response counts them.
@@ -403,7 +403,7 @@ paths:
         example: cold-chain-probe-v2
     post:
       tags: [Models]
-      summary: Test a formatter against bytes without storing anything
+      summary: Test a Formatter Against Bytes Without Storing Anything
       description: |
         Runs the script in the request (`script`) or the stored model's,
         compiled fresh, against hex bytes. Nothing is stored and no device is
@@ -437,7 +437,7 @@ paths:
   /api/v1/uplinks:
     get:
       tags: [Traffic]
-      summary: Recent uplinks with their decoded readings
+      summary: Recent Uplinks with Their Decoded Readings
       responses:
         '200':
           description: The frames, newest first.
@@ -459,7 +459,7 @@ paths:
   /api/v1/events:
     get:
       tags: [Traffic]
-      summary: The trace — every join, frame, and refusal with its reason
+      summary: The Trace — Every Join, Frame, and Refusal with Its Reason
       description: |
         A session read says where a device ended up; this says how it got
         there, which is the difference between a device that is slow and a
@@ -494,7 +494,7 @@ paths:
   /api/v1/integrations:
     get:
       tags: [Integrations]
-      summary: List every event destination, without credentials
+      summary: List Every Event Destination, Without Credentials
       description: |
         Reads carry `has_secret` rather than the secret. Destinations from
         `NS_WEBHOOK_URLS` appear too, flagged `managed_by_environment`, so the
@@ -514,7 +514,7 @@ paths:
         '503': { $ref: '#/components/responses/NoPostgresStore' }
     post:
       tags: [Integrations]
-      summary: Add an event destination
+      summary: Add an Event Destination
       description: |
         A successful write reloads the live sinks before the response is sent:
         a 2xx means events will go there, not merely that a row was written.
@@ -550,7 +550,7 @@ paths:
         example: cloud-mq
     get:
       tags: [Integrations]
-      summary: Read one destination
+      summary: Read One Destination
       responses:
         '200':
           description: The destination.
@@ -562,7 +562,7 @@ paths:
         '503': { $ref: '#/components/responses/NoPostgresStore' }
     put:
       tags: [Integrations]
-      summary: Replace a destination
+      summary: Replace a Destination
       description: |
         An omitted `secret` leaves the stored credential alone; an empty
         string clears it. The id in the body, if present, must match the path.
@@ -583,7 +583,7 @@ paths:
         '503': { $ref: '#/components/responses/NoPostgresStore' }
     delete:
       tags: [Integrations]
-      summary: Remove a destination
+      summary: Remove a Destination
       responses:
         '204': { description: The destination is gone and the sinks are reloaded. }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -599,7 +599,7 @@ paths:
         example: cloud-mq
     post:
       tags: [Integrations]
-      summary: Send one probe to the stored destination
+      summary: Send One Probe to the Stored Destination
       description: |
         The probe goes through a sink built fresh from the stored row, so the
         answer reflects what is saved now. A failed test is still 200 with
@@ -621,7 +621,7 @@ paths:
   /status:
     get:
       tags: [Server]
-      summary: Health and live counters
+      summary: Health and Live Counters
       description: |
         The unauthenticated status endpoint, on its own port (`NS_STATUS_ADDR`,
         default `:8090`). It is read-only and carries no per-device data —

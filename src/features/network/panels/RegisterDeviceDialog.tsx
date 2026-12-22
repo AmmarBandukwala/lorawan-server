@@ -66,7 +66,7 @@ export function RegisterDeviceDialog({
           <div>
             <span className="modal-icon"><Plus size={18} /></span>
             <div>
-              <h2 id="modal-title">Register a device</h2>
+              <h2 id="modal-title">Register a Device</h2>
               <p>Provision an OTAA end device on this network</p>
             </div>
           </div>

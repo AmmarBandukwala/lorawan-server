@@ -27,7 +27,7 @@ export function NetworkServerPanel({ status, inventoryIds }: {
     <article className="panel server-panel">
       <div className="panel-heading">
         <div>
-          <h2>Network server</h2>
+          <h2>Network Server</h2>
           <p>What this network is configured as, from the process that runs it</p>
         </div>
         <span className={`uptime-badge ${restarted ? 'recent' : ''}`}>

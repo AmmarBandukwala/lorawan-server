@@ -31,7 +31,7 @@ export function SettingsForm({
   return (
     <section className="panel settings-view">
       <div className="panel-heading">
-        <div><h2>Facility profile</h2><p>These values are stored in the local database.</p></div>
+        <div><h2>Facility Profile</h2><p>These values are stored in the local database.</p></div>
       </div>
 
       <form className="settings-form" onSubmit={onSubmit}>

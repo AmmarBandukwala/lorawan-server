@@ -44,7 +44,7 @@ export function GatewayConnectPanel({ listeners, transports }: {
   if (rows.length === 0) {
     return (
       <section className="panel connect-panel">
-        <div className="panel-heading"><div><h2>Connect a gateway</h2>
+        <div className="panel-heading"><div><h2>Connect a Gateway</h2>
           <p>No gateway endpoint is reporting itself</p></div></div>
         <p className="console-empty-note">
           The network server has not reported which gateway protocols it listens for, so
@@ -59,7 +59,7 @@ export function GatewayConnectPanel({ listeners, transports }: {
     <section className="panel connect-panel">
       <div className="panel-heading">
         <div>
-          <h2>Connect a gateway</h2>
+          <h2>Connect a Gateway</h2>
           <p>A gateway appears here by itself once it can reach one of these endpoints — there is nothing to register first.</p>
         </div>
       </div>

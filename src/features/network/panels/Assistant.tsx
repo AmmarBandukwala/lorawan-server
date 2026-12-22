@@ -203,7 +203,7 @@ export function EmptyState({ report, onPick }: { report: AssistantReport; onPick
   return (
     <div className="chat-empty">
       <span className="chat-empty-mark"><Sparkles size={17} /></span>
-      <h2>Ask about this network</h2>
+      <h2>Ask About This Network</h2>
       <p>
         It reads the live network rather than answering from general knowledge about
         LoRaWAN, and it can only read — no frame it queues, no device it changes.

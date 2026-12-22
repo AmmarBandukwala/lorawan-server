@@ -1,4 +1,4 @@
-# Configuration reference
+# Configuration Reference
 
 Two audiences configure this stack, and each has one file to learn. A
 Docker Compose deployment is configured entirely through `.env`; the network
@@ -6,7 +6,7 @@ server process itself reads environment variables directly, and compose passes
 the `.env` values down to it. This page documents both, because the second
 table is what the first one actually does.
 
-## The `.env` file
+## The `.env` File
 
 Copy the example and fill it in before the first start:
 
@@ -25,14 +25,14 @@ with known credentials is worse than one that refuses to come up.
 | `POSTGRES_PASSWORD` | The database password, used by `ns` and `api` to build their connection URLs. Set it before the first start — see [the password trap](04-before-you-run-this.md#the-password-trap). |
 | `NS_API_TOKEN` | Bearer token for the network server's application API, at least 16 characters (`openssl rand -hex 24`). Without it the API is not created at all. |
 
-### Network identity
+### Network Identity
 
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `NETWORK_NET_ID` | `000000` | LoRa network ID, 6 hex digits. Part of the DevAddr a device receives at join, so changing it later invalidates every session. `000000` is fine for a private network. |
 | `NETWORK_REGION` | `US915` | One of `US915`, `EU868`, `AS923`, `AS923-2`, `AS923-3`, `AS923-4`. This is a regulatory setting, not a preference: it decides the frequencies, duty cycles and transmit limits the server applies. Set it to the band your gateways and devices are certified for. |
 
-### Ports and binding
+### Ports and Binding
 
 | Variable | Default | Notes |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ The MCP listener and the local model have their own variables
 [agent integration](02-agent-integration-mcp.md) and
 [assistant](03-ai-assistant.md) pages.
 
-## Network server process variables
+## Network Server Process Variables
 
 Running `cmd/ns` outside compose — on a bench, or as a bare container — means
 setting these directly:

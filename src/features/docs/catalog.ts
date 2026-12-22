@@ -51,12 +51,13 @@ const SECTION_TITLES: Record<string, string> = {
   '03-operations': 'Operations',
 }
 
-// Title Case for the table of contents. Body headings stay sentence case
-// (Microsoft convention); the TOC labels are display strings, and Title Case
-// reads as navigation. Every word is capitalised except articles,
-// coordinating conjunctions, and short prepositions when they sit inside the
-// heading — first and last word are always capitalised. Words that already
-// carry capitals (DevEUI, MCP, Swagger UI) are left exactly as written.
+// Title Case for every heading: the table of contents, the documents' own
+// headings, and the UI's headers and titles all follow it. Every word is
+// capitalised except articles, coordinating conjunctions, and short
+// prepositions when they sit inside the heading — first and last word are
+// always capitalised. Words that already carry capitals (DevEUI, MCP,
+// Swagger UI), words inside code spans (`.env`), and digit-led tokens
+// (16k) are left exactly as written.
 const SMALL_WORDS = new Set([
   'a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'from', 'if', 'in',
   'into', 'nor', 'of', 'on', 'or', 'per', 'so', 'the', 'to', 'up', 'via',
@@ -69,6 +70,7 @@ function titleCase(heading: string): string {
     .map((word, i) => {
       const bare = word.toLowerCase().replace(/[^a-z0-9]/g, '')
       if (i > 0 && i < words.length - 1 && SMALL_WORDS.has(bare)) return word
+      if (word.includes('`') || /^[0-9]/.test(word)) return word
       const first = word.search(/[A-Za-z]/)
       if (first < 0) return word
       if (word !== word.toLowerCase()) return word

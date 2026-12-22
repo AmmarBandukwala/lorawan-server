@@ -1,9 +1,9 @@
-# Connect a gateway
+# Connect a Gateway
 
 No registration is required. A gateway appears in the console the moment it
 talks to the network server — the first frame is the registration.
 
-## Point the forwarder at the server
+## Point the Forwarder at the Server
 
 For a Semtech UDP packet forwarder, set `server_port` in `global_conf.json`
 to **6858** on this host. The gateway appears in the console within 30
@@ -16,13 +16,13 @@ shows both endpoints, ready to copy.
 
 ![Gateways](../screenshots/gateways.png)
 
-## Match the band
+## Match the Band
 
 The band matters. The server records each gateway against the band it is
 configured for, and a gateway aimed at a server running a different band joins
 nothing. `NS_REGION` in `.env` must match the forwarder's `global_conf.json`.
 
-## Read what a gateway is doing
+## Read What a Gateway Is Doing
 
 The **Gateways** page reports uplinks in the last day, average RSSI and SNR,
 packets seen, downlinks sent, and the transmission errors the concentrator

@@ -1,9 +1,9 @@
-# Register a device
+# Register a Device
 
 Register the device's credentials once; the device joins by itself when it
 next transmits.
 
-## Register in the console
+## Register in the Console
 
 1. Go to **Devices → Add device**.
 2. Enter the DevEUI and AppKey from the device label (a JoinEUI is optional —
@@ -17,14 +17,14 @@ the join procedure beginning, not a fault.
 
 ![Devices](../screenshots/devices.png)
 
-## Keys go in and never come out
+## Keys Go in and Never Come Out
 
 No endpoint returns an AppKey, a session key or a device's credentials, and
 the console never asks for them back. That is the correct behaviour for a
 dashboard that may be open on a shared screen, and it is why there is no
 "copy key" control.
 
-## Register over the API
+## Register Over the API
 
 To provision from a script or another system, call the API directly. It also
 accepts ABP, per-device radio limits, groups, operator attributes and a
@@ -43,7 +43,7 @@ existing DevEUI is rejected rather than applied, because an upsert would let a
 mistyped DevEUI silently overwrite a live device's keys; `PUT` is the method
 that means replace.
 
-## Read the device page
+## Read the Device Page
 
 Opening a device shows the network's current view of it: the session and frame
 counters, data rate and TX power, whether ADR is active, the last RSSI and

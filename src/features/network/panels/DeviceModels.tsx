@@ -49,7 +49,7 @@ export function DeviceModels({ decoding }: { decoding?: NetworkStatus['decoding'
       <section className="panel model-panel">
         <div className="panel-heading">
           <div>
-            <h2>Device models</h2>
+            <h2>Device Models</h2>
             <p>What each kind of sensor is, and how its payload is decoded</p>
           </div>
           <button className="button button-primary" onClick={() => setEditing({ modelId: '', isNew: true })}>
@@ -291,7 +291,7 @@ function ModelEditor({ modelId, isNew, onClose, onCreated }: {
     <section className="panel model-editor">
       <div className="panel-heading">
         <div>
-          <h2>{isNew ? 'New device model' : `Edit ${modelId}`}</h2>
+          <h2>{isNew ? 'New Device Model' : `Edit ${modelId}`}</h2>
           <p>The formatter runs on every uplink of every device using this model</p>
         </div>
         <button className="icon-button" onClick={onClose} aria-label="Close model editor"><X size={16} /></button>

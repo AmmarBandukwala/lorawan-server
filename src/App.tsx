@@ -193,7 +193,7 @@ function App() {
     Docs: 'Product documentation: setup, API reference, and operations.',
   }
 
-  const title = view === 'Overview' ? 'Network overview' : view
+  const title = view === 'Overview' ? 'Network Overview' : view
   const description = pageDescription[view]
     ?? `${view} connected to your local network server.`
 

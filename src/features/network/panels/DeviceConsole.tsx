@@ -272,7 +272,7 @@ export function DutyCyclePanel({ usage, window: windowLabel, denials }: {
   return (
     <article className="panel duty-panel">
       <div className="panel-heading">
-        <div><h2>Channel occupancy</h2><p>Duty-cycle use per gateway, {windowLabel} window</p></div>
+        <div><h2>Channel Occupancy</h2><p>Duty-cycle use per gateway, {windowLabel} window</p></div>
       </div>
       <div className="duty-list">
         {usage.map((row) => (

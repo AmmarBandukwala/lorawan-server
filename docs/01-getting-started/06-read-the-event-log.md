@@ -1,4 +1,4 @@
-# Read the event log
+# Read the Event Log
 
 The **Events** page is the network's own log, newest first. It turns "this
 device is offline" into "this device's last frame was refused because its
@@ -11,7 +11,7 @@ frame the network refused and the reason it refused. Refusals are the reason
 the page exists: a dropped frame is otherwise invisible, because the device
 simply stops appearing in the readings and looks idle rather than broken.
 
-## Read the reasons
+## Read the Reasons
 
 Reasons are precise, and several describe the network operating correctly
 rather than failing:
@@ -30,7 +30,7 @@ The full vocabulary lives in
 with what each value means. It is the first file to read when the question is
 why a frame did not get through.
 
-## Query the same history over the API
+## Query the Same History Over the API
 
 The same history is available over the application API, which is what makes it
 scriptable and what the agent integration reads:

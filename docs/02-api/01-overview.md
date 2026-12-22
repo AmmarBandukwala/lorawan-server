@@ -1,4 +1,4 @@
-# API overview
+# API Overview
 
 The application API is how anything other than the console puts devices on the
 network, makes them transmit, and reads what the network recorded. The network
@@ -9,7 +9,7 @@ Every endpoint, schema, and example is machine-readable in
 [`openapi.yaml`](openapi.yaml) in this folder, and rendered as the interactive
 reference at the top of this section.
 
-## Base URLs and authentication
+## Base URLs and Authentication
 
 | Endpoint | Default address | Authentication |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ returning a bare code. Status codes are meant to be acted on:
 | `409` | The request conflicts with live state — usually a downlink already queued. |
 | `503` | This deployment runs with in-memory state, which cannot serve models, traffic, or integrations. The refusal is honest where an empty list would read as a quiet network. |
 
-## Queue a downlink
+## Queue a Downlink
 
 ```sh
 # Queue a downlink for the device's next RX window.
@@ -72,7 +72,7 @@ traces. The session endpoint reports data rates, counters and battery — never
 session keys. A battery of `255` means the device cannot report a level, not
 that it is full.
 
-## Edit a device without its keys
+## Edit a Device Without Its Keys
 
 `PUT /api/v1/devices/{dev_eui}` is a replace, so it demands credentials again.
 Since no response ever carries keys, a client that follows that rule could load
@@ -101,7 +101,7 @@ device has to stop it talking, and a surviving session would let it keep
 exchanging frames with keys the operator just withdrew. To pause rather than
 remove, patch `enabled` to `false` instead.
 
-## Read the event history
+## Read the Event History
 
 `GET /api/v1/events` is the trace: every join, every frame the network refused,
 and the reason it refused. A session read says where a device ended up; this
@@ -135,7 +135,7 @@ The console renders the same history on its
 [event log page](../01-getting-started/06-read-the-event-log.md); what the API
 adds is that the same reading is scriptable.
 
-## What goes out unasked
+## What Goes Out Unasked
 
 The network also pushes events to configured destinations without being asked —
 webhooks and MQTT brokers. The shape of those payloads, the topic templates,

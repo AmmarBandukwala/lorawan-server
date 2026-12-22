@@ -334,7 +334,7 @@ check('DeviceConsole starts the readings read rather than guessing', consoleHtml
 
 // Device models: the vendor-formatter editor and the helpers around it.
 const modelsHtml = renderToString(h(DeviceModels))
-check('DeviceModels renders its heading', modelsHtml, 'Device models')
+check('DeviceModels renders its heading', modelsHtml, 'Device Models')
 check('DeviceModels offers a new model', modelsHtml, 'New model')
 assert('DeviceModels does not declare an empty fleet before the read',
   !modelsHtml.includes('No device models yet'))
@@ -345,7 +345,7 @@ assert('an upper-case model id is refused', modelIdProblem('Probe') !== '')
 
 // Integrations: where decoded events get pushed.
 const integrationsHtml = renderToString(h(Integrations))
-check('Integrations renders its heading', integrationsHtml, 'Event destinations')
+check('Integrations renders its heading', integrationsHtml, 'Event Destinations')
 check('Integrations offers a new destination', integrationsHtml, 'New destination')
 assert('Integrations does not declare an empty set before the read',
   !integrationsHtml.includes('Nothing is being pushed out yet'))
@@ -358,7 +358,7 @@ assert('Integrations does not declare an empty set before the read',
 const editorHtml = renderToString(h(IntegrationEditor, {
   id: '', isNew: true, onClose: noop, onCreated: noop,
 }))
-check('the editor names the destination-type group', editorHtml, 'Destination type')
+check('the editor names the destination-type group', editorHtml, 'Destination Type')
 check('the editor groups the options in a fieldset', editorHtml, '<fieldset')
 assert('both destination types are offered at once',
   editorHtml.includes('MQTT broker') && editorHtml.includes('Webhook'))
@@ -637,7 +637,7 @@ const overviewHtml = renderToString(h(OverviewView, {
 check('the Overview renders its metric grid', overviewHtml, 'Registered devices')
 check('the Overview counts the devices it was given', overviewHtml, '>4<')
 check('the Overview names the traffic window rather than a bare number', overviewHtml, 'last 24 hours')
-check('the Overview shows the gateway health panel', overviewHtml, 'Gateway health')
+check('the Overview shows the gateway health panel', overviewHtml, 'Gateway Health')
 check('the Overview keeps the network server’s own identity panel', overviewHtml, 'NetID')
 // The gap this closes: the preview rows used to look like the clickable ones on
 // the Devices view and do nothing.
@@ -665,7 +665,7 @@ const gatewaysHtml = renderToString(h(GatewaysView, {
   status: liveStatus, gateways: [gateway],
   unheardGateways: [{ ...gateway, id: 'gw-dead', name: 'GW-DEAD' }],
 }))
-check('the Gateways view leads with how to connect one', gatewaysHtml, 'Connect a gateway')
+check('the Gateways view leads with how to connect one', gatewaysHtml, 'Connect a Gateway')
 // A gateway the server has heard from but nobody named is still shown, by the
 // only identifier there is.
 check('the Gateways view shows a live gateway nobody named', gatewaysHtml, 'AA55555555555555')
@@ -678,15 +678,15 @@ const matchedHtml = renderToString(h(GatewaysView, {
 }))
 check('a live gateway with an inventory row is shown by its name', matchedHtml, 'GW-1')
 assert('a matched gateway leaves nothing in the unheard section',
-  !matchedHtml.includes('Registered, never heard from'))
+  !matchedHtml.includes('Registered, Never Heard From'))
 // The two populations must stay visibly separate; merging them is what makes
 // "I registered three and see one" unanswerable.
-check('the Gateways view separates inventory rows that never spoke', gatewaysHtml, 'Registered, never heard from')
+check('the Gateways view separates inventory rows that never spoke', gatewaysHtml, 'Registered, Never Heard From')
 check('the Gateways view names the unheard row rather than hiding it', gatewaysHtml, 'GW-DEAD')
 
 const eventsHtml = renderToString(h(EventsView, { events: [event] }))
 check('the Events view renders the feed', eventsHtml, 'Device joined')
-check('the Events view says what the feed is', eventsHtml, 'Network events')
+check('the Events view says what the feed is', eventsHtml, 'Network Events')
 assert('an empty event list says so rather than rendering a blank panel',
   renderToString(h(EventsView, { events: [] })).includes('No network events recorded.'))
 
@@ -726,12 +726,12 @@ check('the Events view still states its order', eventsHtml, 'Most recent')
 // and "cannot be checked right now" are both findings, and rendering either before the
 // request has returned is the mistake the other panels already guard against.
 const agentsHtml = renderToString(h(Agents))
-check('the Agents page renders its status panel', agentsHtml, 'Agent access')
+check('the Agents page renders its status panel', agentsHtml, 'Agent Access')
 check('the Agents page starts by saying it is checking', agentsHtml, 'Checking…')
 assert('the Agents page declares no state before the read has returned',
-  !agentsHtml.includes('Not enabled on this deployment') &&
-  !agentsHtml.includes('Cannot be checked right now') &&
-  !agentsHtml.includes('Running and reachable'))
+  !agentsHtml.includes('Not Enabled on This Deployment') &&
+  !agentsHtml.includes('Cannot Be Checked Right Now') &&
+  !agentsHtml.includes('Running and Reachable'))
 
 // Every state has words and an action. The Record makes the coverage a compile-time
 // check, so what is asserted here is the part a Record cannot catch: that no state was
@@ -864,7 +864,7 @@ assert('a deployment that never configured a listener is not dressed as a failur
 assert('a deployment that never configured a listener does not claim a probe ran',
   !notConfiguredHtml.includes('Checked /healthz'))
 assert('the not-configured state still names the state and its remedy',
-  notConfiguredHtml.includes('Not enabled on this deployment') &&
+  notConfiguredHtml.includes('Not Enabled on This Deployment') &&
   notConfiguredHtml.includes('--profile mcp'))
 
 const unreachableHtml = renderToString(h(StatusPanel, {
@@ -882,7 +882,7 @@ const reachableHtml = renderToString(h(StatusPanel, {
 }))
 assert('a reachable listener shows no alert', !reachableHtml.includes('role="alert"'))
 assert('the reachable state names the address it measured',
-  reachableHtml.includes('Running and reachable') &&
+  reachableHtml.includes('Running and Reachable') &&
   reachableHtml.includes('<code>http://10.0.0.4:8092</code>'))
 
 // The console failing to reach its own API must blame the console, not the listener.
@@ -890,9 +890,9 @@ const unknownHtml = renderToString(h(StatusPanel, {
   ...statusProps, state: 'unknown', report: null, loadError: 'Failed to fetch',
 }))
 assert('an unanswerable check reports the console’s own failure, not the listener’s',
-  unknownHtml.includes('Cannot be checked right now') &&
+  unknownHtml.includes('Cannot Be Checked Right Now') &&
   unknownHtml.includes('Failed to fetch') &&
-  !unknownHtml.includes('Not enabled on this deployment'))
+  !unknownHtml.includes('Not Enabled on This Deployment'))
 
 // ---------------------------------------------------------------------------
 // The assistant: reading a streamed answer.
@@ -1096,12 +1096,12 @@ check('the assistant page starts by saying it is checking', assistantHtml, 'Chec
 assert('and shows no composer while it does not know a model exists',
   !assistantHtml.includes('assistant-question'))
 assert('it declares no configuration before the read has returned',
-  !assistantHtml.includes('Not enabled on this deployment')
-  && !assistantHtml.includes('Cannot be checked right now'))
+  !assistantHtml.includes('Not Enabled on This Deployment')
+  && !assistantHtml.includes('Cannot Be Checked Right Now'))
 // The three unusable states each say their own thing. Rendered alike they would send an
 // operator to the wrong remedy: one needs .env, one needs a container, one needs patience.
 for (const [state, words] of [
-  ['not-configured', 'LLM_BASE_URL'], ['unreachable', 'Cannot be checked'],
+  ['not-configured', 'LLM_BASE_URL'], ['unreachable', 'Cannot Be Checked Right Now'],
 ] as const) {
   const notice = renderToString(h(AssistantNotice, {
     state, report: assistantReport({ configured: state === 'unreachable' }),
@@ -1116,7 +1116,7 @@ assert('the not-configured notice does not read as a failure',
 // nothing to say; the suggestions are the part that makes it usable, so their presence
 // and their count are the contract, not the wording of any one of them.
 const emptyHtml = renderToString(h(EmptyState, { report: assistantReport({}), onPick: () => undefined }))
-check('the opening state invites the question', emptyHtml, 'Ask about this network')
+check('the opening state invites the question', emptyHtml, 'Ask About This Network')
 assert('and offers several starting points rather than one',
   (emptyHtml.match(/class="chat-suggestion"/g) ?? []).length >= 3)
 assert('it states the read-only limit before the first question',
@@ -1277,10 +1277,10 @@ assert('the contributing section is the root file, one page, titled by its H1',
   && contributing.title === 'Contributing')
 
 const docsHtml = renderToString(h(DocsView))
-check('DocsView opens on the first page', docsHtml, 'Install and start the stack')
+check('DocsView opens on the first page', docsHtml, 'Install and Start the Stack')
 check('DocsView lists the other pages in the TOC', docsHtml, 'Tour the Console')
-assert('the TOC is Title Case while the body H1 stays sentence case',
-  docsHtml.includes('Install and Start the Stack') && docsHtml.includes('<h1>Install and start the stack</h1>'))
+assert('the body H1 is Title Case at the source, matching the TOC',
+  docsHtml.includes('Install and Start the Stack') && docsHtml.includes('<h1>Install and Start the Stack</h1>'))
 assert('the TOC keeps small words lowercase inside a heading',
   docsHtml.includes('Ask the Network with a Local Model'))
 assert('the TOC leaves acronyms as written',
@@ -1344,7 +1344,7 @@ assert('the API section leads with the Swagger page', apiSection?.pages[0].id ==
 const apiOverview = apiSection?.pages.find((p) => p.id.endsWith('01-overview.md'))
 if (!apiOverview) throw new Error('the API overview page is missing from the catalog')
 check('the API overview page renders its H1',
-  renderToString(h(Markdown, { page: apiOverview, onSelect: noop })), 'API overview')
+  renderToString(h(Markdown, { page: apiOverview, onSelect: noop })), 'API Overview')
 
 let failed = 0
 for (const [name, ok] of checks) {

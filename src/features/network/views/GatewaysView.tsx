@@ -59,7 +59,7 @@ export function GatewaysView({ status, gateways, unheardGateways }: {
       <section className="panel unheard-panel">
         <div className="panel-heading">
           <div>
-            <h2>Registered, never heard from</h2>
+            <h2>Registered, Never Heard From</h2>
             <p>Inventory rows with no packets behind them</p>
           </div>
         </div>

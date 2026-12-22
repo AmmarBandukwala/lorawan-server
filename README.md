@@ -13,7 +13,7 @@ It is intended for a private deployment of tens to thousands of devices, where
 the operator needs to explain why a device stopped reporting without routing the
 telemetry through a third-party cloud to find out.
 
-## Quick start
+## Quick Start
 
 Requirements: Docker with Compose v2, at least 1 GB of free memory, and
 TCP 8082, TCP 30001 and UDP 6858 free on the host.
@@ -44,7 +44,7 @@ cd ns && make smoke
 Then follow the [getting-started guide](docs/01-getting-started/01-installation.md)
 to connect a gateway, register a device, and turn bytes into readings.
 
-## Where the documentation lives
+## Where the Documentation Lives
 
 The documentation lives in [`docs/`](docs/) as structured markdown — the
 single source for both GitHub readers and the console's **Docs** blade, which

@@ -1,4 +1,4 @@
-# Agent integration (MCP)
+# Agent Integration (MCP)
 
 An optional service speaks the Model Context Protocol, so an agent can answer
 questions about the network from live state rather than from inference. It is
@@ -9,7 +9,7 @@ The tool inventory, resources, prompts, and the reasoning behind the
 exclusions live in [`mcp/README.md`](../../mcp/README.md); this page is how you
 run the thing and point a client at it.
 
-## Start it with Docker Compose
+## Start It with Docker Compose
 
 Set `MCP_AUTH_TOKEN` in `.env` first (`openssl rand -hex 24`). It must be a
 different secret from `NS_API_TOKEN`: a single value guarding both this
@@ -26,7 +26,7 @@ reads both upstreams over the internal network, and health-checks itself with
 `fieldnode-mcp -healthz` — the runtime image is distroless, so the binary has
 to be its own probe.
 
-## Choose a transport
+## Choose a Transport
 
 Two transports. **stdio** is the default and the usual one: the host spawns
 the process, so whoever can start it is whoever can use the token, and there
@@ -51,7 +51,7 @@ environment, is never a tool argument, and is never logged — which is why it i
 configuration and not an input. A token a model can name in a tool call is a
 token it can exfiltrate in plain text.
 
-### Claude Desktop / any stdio client
+### Claude Desktop / Any Stdio Client
 
 ```json
 {
@@ -110,7 +110,7 @@ transport := &mcp.StreamableClientTransport{
 }
 ```
 
-## Choose a profile
+## Choose a Profile
 
 By default an agent can only read, which is the appropriate setting for almost
 every deployment. `MCP_PROFILE=operate` adds queueing a downlink, cancelling
@@ -120,7 +120,7 @@ formatter are absent from every profile;
 [`mcp/README.md`](../../mcp/README.md) explains why those are excluded rather
 than merely gated.
 
-## The console's Agents page
+## The Console's Agents Page
 
 The console has a page for this service, under **Agents** in the sidebar. It
 shows four things: whether a listener answers `/healthz`, two ready-to-paste
