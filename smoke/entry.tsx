@@ -1238,7 +1238,8 @@ assert('while one is arriving there is nothing to copy yet',
 check('the sidebar offers the Docs blade', shell, '>Docs<')
 
 assert('the catalog lists the sections in path order',
-  JSON.stringify(docsSections.map((s) => s.id)) === JSON.stringify(['01-getting-started', '02-api', '03-operations']))
+  JSON.stringify(docsSections.map((s) => s.id)) === JSON.stringify(
+    ['01-getting-started', '02-api', '03-operations', '04-contributing.md']))
 const gettingStarted = docsSections[0]
 assert('the getting-started section has its six pages in order',
   JSON.stringify(gettingStarted.pages.map((p) => p.id)) === JSON.stringify([
@@ -1266,6 +1267,14 @@ assert('the operations section has its five pages in order',
   ]))
 assert('the operations section title comes from the section map',
   operations.title === 'Operations')
+
+// A root-level docs/NN-name.md is a single-page section titled by its H1.
+const contributing = docsSections[docsSections.length - 1]
+assert('the contributing section is the root file, one page, titled by its H1',
+  contributing.id === '04-contributing.md'
+  && contributing.pages.length === 1
+  && contributing.pages[0].title === 'Contributing'
+  && contributing.title === 'Contributing')
 
 const docsHtml = renderToString(h(DocsView))
 check('DocsView opens on the first page', docsHtml, 'Install and start the stack')
