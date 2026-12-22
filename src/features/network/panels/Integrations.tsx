@@ -311,7 +311,7 @@ export function IntegrationEditor({ id, isNew, known, onClose, onCreated }: {
               Topic
               <input value={topic} onChange={(event) => setTopic(event.target.value)} placeholder="fieldnode/events" spellCheck={false} />
               <small className="field-hint">
-                The device&apos;s id and the event kind are appended, so a subscriber can filter on either.
+                {"{dev_eui}, {group} and {kind} are substituted into the topic, so a subscriber can filter by device, group or event kind."}
               </small>
             </label>
 
