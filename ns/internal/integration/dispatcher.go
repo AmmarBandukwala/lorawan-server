@@ -65,6 +65,11 @@ type Event struct {
 	DeviceEUI string `json:"dev_eui"`
 	DevAddr   string `json:"dev_addr"`
 
+	// Group is the device's grouping label, empty when the device has none.
+	// It lets a consumer route by use case — the MQTT topic template
+	// substitutes it, and webhook bodies carry it.
+	Group string `json:"group,omitempty"`
+
 	// ReceivedAt is when the network heard the frame. A timestamp rather than a
 	// relative string: a queued or proxied event has to stay interpretable.
 	ReceivedAt time.Time `json:"received_at"`
@@ -469,6 +474,7 @@ func (d *Dispatcher) RecordUplink(ctx context.Context, r engine.UplinkRecord) er
 	}
 	ev := Event{
 		Kind: KindUplink, DeviceEUI: r.DevEUI.String(), DevAddr: r.DevAddr.String(),
+		Group:      r.Group,
 		ReceivedAt: r.At, FCntUp: r.FCntUp, FPort: r.FPort,
 		Data:           encodeBase64(r.FRMPayload),
 		RawPayload:     encodeHex(r.RawPHYPayload),
@@ -504,6 +510,7 @@ func (d *Dispatcher) RecordEvent(ctx context.Context, ev engine.Event) error {
 	}
 	d.enqueue(job{ev: Event{
 		Kind: KindJoin, DeviceEUI: ev.DevEUI.String(), DevAddr: ev.DevAddr.String(),
+		Group:      ev.Group,
 		ReceivedAt: ev.At, GatewayID: ev.GatewayID.String(),
 	}})
 	return nil

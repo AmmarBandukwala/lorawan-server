@@ -1,6 +1,7 @@
 package integration
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"io"
@@ -119,6 +120,7 @@ func TestDispatcherSkipsMACOnlyFrames(t *testing.T) {
 	}
 	if err := dispatcher.RecordEvent(ctx, engine.Event{
 		Kind: engine.EventJoinAccept, DevEUI: withData.DevEUI, At: withData.At,
+		Group: "cold-chain",
 	}); err != nil {
 		t.Fatalf("RecordEvent: %v", err)
 	}
@@ -135,6 +137,9 @@ func TestDispatcherSkipsMACOnlyFrames(t *testing.T) {
 	if events[1].Kind != KindJoin {
 		t.Errorf("second event kind = %q, want join", events[1].Kind)
 	}
+	if events[1].Group != "cold-chain" {
+		t.Errorf("join event group = %q, want cold-chain", events[1].Group)
+	}
 	if got := dispatcher.Stats().Queued; got != 0 {
 		t.Errorf("queue depth = %d after delivery, want 0", got)
 	}
@@ -148,6 +153,7 @@ func TestDispatcherEventFields(t *testing.T) {
 
 	r := uplinkRecord()
 	r.ACK = true
+	r.Group = "cold-chain"
 	if err := d.RecordUplink(context.Background(), r); err != nil {
 		t.Fatalf("RecordUplink: %v", err)
 	}
@@ -168,6 +174,26 @@ func TestDispatcherEventFields(t *testing.T) {
 	}
 	if ev.RawPayload != "4001" {
 		t.Errorf("RawPayload = %q, want 4001", ev.RawPayload)
+	}
+	if ev.Group != "cold-chain" {
+		t.Errorf("Group = %q, want cold-chain", ev.Group)
+	}
+	// The JSON tag is the public contract: present when grouped, absent —
+	// not the string "unknown" — when not.
+	body, err := marshalEvent(ev)
+	if err != nil {
+		t.Fatalf("marshalEvent: %v", err)
+	}
+	if !bytes.Contains(body, []byte(`"group":"cold-chain"`)) {
+		t.Errorf("body = %s, want the group field", body)
+	}
+	ev.Group = ""
+	body, err = marshalEvent(ev)
+	if err != nil {
+		t.Fatalf("marshalEvent: %v", err)
+	}
+	if bytes.Contains(body, []byte(`"group"`)) {
+		t.Errorf("ungrouped body = %s, want no group field", body)
 	}
 	if ev.ReceivedAt.IsZero() {
 		t.Error("ReceivedAt must carry the reception time")
