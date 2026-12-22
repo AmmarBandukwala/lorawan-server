@@ -1,0 +1,130 @@
+// The docs catalog: the repository's docs/ tree, read at build time.
+//
+// The markdown files in docs/ are the single source of documentation — the
+// same files GitHub renders are the files the Docs blade renders. The tree is
+// the manifest: numeric prefixes order sections and pages, each file's `# H1`
+// is its display title, and the first paragraph under it is the section
+// blurb. No front matter, so nothing can drift from the content.
+//
+// docs/superpowers/ is excluded: plans and specs are design records, not
+// product documentation.
+
+export interface DocsPage {
+  /** Repo-relative path, e.g. `docs/01-getting-started/01-installation.md`. */
+  id: string
+  /** The page's `# H1`. */
+  title: string
+  /** First paragraph after the H1, as plain text. */
+  blurb: string
+  /** The whole markdown source. */
+  body: string
+}
+
+export interface DocsSection {
+  /** Folder name (`01-getting-started`) or root file name (`04-contributing.md`). */
+  id: string
+  title: string
+  pages: DocsPage[]
+}
+
+const rawPages = import.meta.glob<string>(
+  ['../../../docs/**/*.md', '!../../../docs/superpowers/**'],
+  { query: '?raw', import: 'default', eager: true },
+)
+
+const rawImages = import.meta.glob<string | { default: string }>(
+  '../../../docs/**/*.{png,jpg,jpeg,svg}',
+  { eager: true },
+)
+
+// Glob keys are relative to this file; ids and image keys are repo-relative.
+const repoPath = (key: string) => key.replace(/^(\.\.\/)+/, '')
+
+export const docImages: Record<string, string> = {}
+for (const [key, value] of Object.entries(rawImages)) {
+  docImages[repoPath(key)] = typeof value === 'string' ? value : value.default
+}
+
+const SECTION_TITLES: Record<string, string> = {
+  '01-getting-started': 'Getting started',
+  '02-api': 'API',
+  '03-operations': 'Operations',
+}
+
+function prettify(name: string): string {
+  const words = name.replace(/^\d+-/, '').replace(/-/g, ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+function parsePage(id: string, body: string): DocsPage {
+  const lines = body.split(/\r?\n/)
+  let title = prettify(id.split('/').pop() ?? id)
+  let blurb = ''
+  const h1 = lines.findIndex((line) => line.startsWith('# '))
+  if (h1 >= 0) {
+    title = lines[h1].slice(2).trim()
+    for (const line of lines.slice(h1 + 1)) {
+      const text = line.trim()
+      if (!text || text.startsWith('#') || text.startsWith('![')) continue
+      blurb = text
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+        .replace(/[*`]/g, '')
+      break
+    }
+  }
+  return { id, title, blurb, body }
+}
+
+const byPath = Object.keys(rawPages).map(repoPath).sort()
+
+const sectionOrder: string[] = []
+const sectionsById = new Map<string, DocsSection>()
+const pageIds = new Set<string>()
+
+for (const id of byPath) {
+  const page = parsePage(id, rawPages[`../../../${id}`] ?? '')
+  pageIds.add(id)
+  // A root-level docs/NN-name.md is its own single-page section; anything in
+  // a folder joins that folder's section.
+  const dir = id.slice(0, id.lastIndexOf('/'))
+  const sectionId = dir === 'docs' ? id.slice(id.lastIndexOf('/') + 1) : dir.slice(dir.lastIndexOf('/') + 1)
+  let section = sectionsById.get(sectionId)
+  if (!section) {
+    const title = dir === 'docs'
+      ? page.title
+      : SECTION_TITLES[sectionId] ?? prettify(sectionId)
+    section = { id: sectionId, title, pages: [] }
+    sectionsById.set(sectionId, section)
+    sectionOrder.push(sectionId)
+  }
+  section.pages.push(page)
+}
+
+export const docsSections: DocsSection[] = sectionOrder.map((id) => sectionsById.get(id)!)
+
+// Resolve a reference written inside one page against that page's directory.
+// Returns the repo-relative path, or null for anything that is not a path
+// (absolute URLs, mailto, bare anchors).
+function resolveRelative(fromPageId: string, ref: string): string | null {
+  if (/^(?:https?:|mailto:|\/\/|#)/i.test(ref)) return null
+  const dir = fromPageId.slice(0, fromPageId.lastIndexOf('/'))
+  const out: string[] = dir ? dir.split('/') : []
+  for (const segment of ref.split('/')) {
+    if (segment === '' || segment === '.') continue
+    if (segment === '..') out.pop()
+    else out.push(segment)
+  }
+  return out.join('/')
+}
+
+/** The catalog page a relative `.md` link points at, or null. */
+export function resolveDocLink(fromPageId: string, href: string): string | null {
+  const path = resolveRelative(fromPageId, href.split('#')[0])
+  return path && pageIds.has(path) ? path : null
+}
+
+/** The bundled asset URL for a relative image reference, or null. */
+export function resolveDocImage(fromPageId: string, src: string): string | null {
+  const path = resolveRelative(fromPageId, src)
+  return path && path in docImages ? docImages[path] : null
+}

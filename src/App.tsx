@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import {
-  Activity, ArrowLeftRight, Bell, Bot, Boxes, Braces, Menu, Radio, RadioTower, RefreshCw,
+  Activity, ArrowLeftRight, Bell, BookOpen, Bot, Boxes, Braces, Menu, Radio, RadioTower, RefreshCw,
   Settings2, Sparkles,
 } from 'lucide-react'
 import { PageHeadingAction, SettingsForm } from './features/network/components'
@@ -20,6 +20,11 @@ import { useNetworkSnapshot } from './features/network/hooks/useNetworkSnapshot'
 import { useRegions } from './features/network/hooks/useRegions'
 import { useFacilitySettings } from './features/network/hooks/useFacilitySettings'
 import './App.css'
+
+// The docs feature is code-split: the markdown tree and the renderers ride in
+// their own chunk, so the console an operator polls every few seconds does not
+// carry the documentation.
+const DocsView = lazy(() => import('./features/docs/DocsView'))
 
 const navigation: { name: View; icon: typeof Activity }[] = [
   { name: 'Overview', icon: Activity }, { name: 'Devices', icon: Boxes },
@@ -183,6 +188,9 @@ function App() {
     // a sentence promising it "knows your network" is the one this feature has to be
     // careful not to make.
     Assistant: 'Ask why something is happening. It looks the answer up, and can only read.',
+    // The one page that reads nothing from the network: its content was built
+    // into the console, which is also why it stays readable when the server is down.
+    Docs: 'Product documentation: setup, API reference, and operations.',
   }
 
   const title = view === 'Overview' ? 'Network overview' : view
@@ -258,6 +266,17 @@ function App() {
               <small>{connectionSubtitle[connection]}</small>
             </div>
           </div>
+
+          {/* Docs sits above Settings because it is reference material for the
+              whole console, not a network view — and unlike the network views it
+              reads nothing from the server. */}
+          <button
+            className={`nav-item ${view === 'Docs' ? 'active' : ''}`}
+            onClick={() => { setView('Docs'); setMenuOpen(false) }}
+          >
+            <BookOpen size={17} />
+            <span>Docs</span>
+          </button>
 
           <button
             className={`nav-item settings-item ${view === 'Settings' ? 'active' : ''}`}
@@ -377,6 +396,11 @@ function App() {
           {view === 'Agents' && <Agents />}
           {view === 'Assistant' && <Assistant />}
           {view === 'Events' && <EventsView events={events} />}
+          {view === 'Docs' && (
+            <Suspense fallback={<div className="docs-loading">Loading the documentation…</div>}>
+              <DocsView />
+            </Suspense>
+          )}
           {view === 'Settings' && <SettingsForm
             draft={settingsDraft}
             setDraft={setSettingsDraft}

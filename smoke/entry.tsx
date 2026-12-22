@@ -43,6 +43,9 @@ import {
   AnswerPanel, Assistant as AssistantPanel, AssistantNotice, Composer, EmptyState,
 } from '../src/features/network/panels/Assistant'
 import { readSettings } from '../src/features/network/snapshot'
+import { docsSections } from '../src/features/docs/catalog'
+import { Markdown } from '../src/features/docs/Markdown'
+import { DocsView } from '../src/features/docs/DocsView'
 import type { AgentAccessReport } from '../src/features/network/control/agentAccess'
 import { deviceFormError, deviceFormRequest, normalizeHex } from '../src/features/network/validation'
 import { CommandRejected, failureMessage, isNotFound, isServerUnavailable } from '../src/features/network/control/http'
@@ -529,7 +532,7 @@ check('the counters say what they cover', cleanHtml, 'Only models that have sent
 // ---------------------------------------------------------------------------
 
 const deviceViews: View[] = ['Devices']
-const otherViews: View[] = ['Overview', 'Gateways', 'Events', 'Models', 'Integrations', 'Assistant', 'Agents', 'Settings']
+const otherViews: View[] = ['Overview', 'Gateways', 'Events', 'Models', 'Integrations', 'Assistant', 'Agents', 'Docs', 'Settings']
 for (const view of deviceViews) {
   assert(`the heading offers device registration on ${view}`, viewOffersDeviceRegistration(view))
 }
@@ -1219,6 +1222,51 @@ assert('while one is arriving there is nothing to copy yet',
   !renderToString(h(AnswerPanel, {
     answer: { ...emptyAnswer(), text: 'The device ' }, asking: true, refusal: '',
   })).includes('Copy'))
+
+// ---------------------------------------------------------------------------
+// The Docs blade: the catalog is derived from the repository's docs/ tree, so
+// these checks pin the tree's shape (sections and pages in path order, titles
+// from each H1) and the renderer's two rewrites — a relative .md link becomes
+// an in-blade selection, and a screenshot resolves to a bundled asset rather
+// than a path the SPA does not serve.
+// ---------------------------------------------------------------------------
+
+check('the sidebar offers the Docs blade', shell, '>Docs<')
+
+assert('the catalog lists the sections in path order',
+  JSON.stringify(docsSections.map((s) => s.id)) === JSON.stringify(['01-getting-started']))
+const gettingStarted = docsSections[0]
+assert('the getting-started section has its six pages in order',
+  JSON.stringify(gettingStarted.pages.map((p) => p.id)) === JSON.stringify([
+    'docs/01-getting-started/01-installation.md',
+    'docs/01-getting-started/02-tour-the-console.md',
+    'docs/01-getting-started/03-connect-a-gateway.md',
+    'docs/01-getting-started/04-register-a-device.md',
+    'docs/01-getting-started/05-decode-payloads.md',
+    'docs/01-getting-started/06-read-the-event-log.md',
+  ]))
+assert('every page has a title and a blurb',
+  gettingStarted.pages.every((p) => p.title.length > 0 && p.blurb.length > 0))
+assert('the page title comes from the H1',
+  gettingStarted.pages[0].title === 'Install and start the stack')
+
+const docsHtml = renderToString(h(DocsView))
+check('DocsView opens on the first page', docsHtml, 'Install and start the stack')
+check('DocsView lists the other pages in the TOC', docsHtml, 'Tour the console')
+assert('DocsView renders standalone', docsHtml.length > 1000)
+
+const tourPage = gettingStarted.pages.find((p) => p.id.endsWith('02-tour-the-console.md'))
+if (!tourPage) throw new Error('the tour page is missing from the catalog')
+const tourHtml = renderToString(h(Markdown, { page: tourPage, onSelect: noop }))
+assert('the tour page renders its screenshots', tourHtml.includes('<img'))
+assert('the screenshot keeps its alt text', tourHtml.includes('alt="The network overview"'))
+assert('the screenshot src is a bundled asset, not a raw relative path',
+  !tourHtml.includes('src="../screenshots'))
+check('a relative .md link becomes an in-blade link', tourHtml, 'docs-internal-link')
+
+const installPage = gettingStarted.pages[0]
+assert('a markdown table renders as a table',
+  renderToString(h(Markdown, { page: installPage, onSelect: noop })).includes('<table'))
 
 let failed = 0
 for (const [name, ok] of checks) {

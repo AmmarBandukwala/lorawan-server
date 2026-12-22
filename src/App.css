@@ -888,3 +888,36 @@ h1 { color: #25322c; font-size: 24px; font-weight: 650; letter-spacing: 0; line-
   .chat-composer-foot { flex-direction: column; align-items: flex-start; gap: 4px; }
 }
 
+
+/* The Docs blade: TOC left, page right. The typography mirrors the console's
+   scale (small, quiet, mono for code) rather than a generic markdown look. */
+.docs-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+.docs-loading { color: #8d9891; font: 10px var(--mono); }
+.docs-toc { position: sticky; top: 20px; display: grid; gap: 16px; }
+.docs-toc-section { display: grid; gap: 2px; }
+.docs-toc-section > b { display: block; padding: 0 8px 5px; color: #9aa39e; font-size: 9px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; }
+.docs-toc-page { border: 0; border-radius: 5px; background: transparent; padding: 6px 8px; color: #65716b; text-align: left; font-size: 12px; cursor: pointer; }
+.docs-toc-page:hover { background: #f1f4f0; color: #304139; }
+.docs-toc-page.is-active { color: #236d52; background: #eaf3ed; font-weight: 650; }
+.docs-content { min-width: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); padding: 30px 34px; }
+.docs-page { max-width: 760px; color: #3c4942; font-size: 13px; line-height: 1.65; }
+.docs-page h1 { margin: 0 0 6px; font-size: 21px; font-weight: 700; color: #2c3a33; }
+.docs-page h2 { margin: 30px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 650; color: #34443d; }
+.docs-page h3 { margin: 22px 0 8px; font-size: 13px; font-weight: 650; color: #34443d; }
+.docs-page p { margin: 10px 0; }
+.docs-page ul, .docs-page ol { margin: 10px 0; padding-left: 22px; }
+.docs-page li { margin: 4px 0; }
+.docs-page a { color: #2a795e; text-decoration: none; }
+.docs-page a:hover { text-decoration: underline; }
+.docs-page code { padding: 1px 5px; border-radius: 4px; background: var(--canvas); font-family: var(--mono); font-size: 11px; }
+.docs-page pre { margin: 14px 0; padding: 13px 15px; border: 1px solid var(--line); border-radius: 5px; background: var(--canvas); overflow-x: auto; }
+.docs-page pre code { padding: 0; background: transparent; font-size: 11px; line-height: 1.6; }
+.docs-page table { width: 100%; margin: 14px 0; border-collapse: collapse; font-size: 12px; }
+.docs-page th { padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--canvas); color: #71807a; text-align: left; font-size: 10px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
+.docs-page td { padding: 8px 10px; border-bottom: 1px solid #eef1ee; vertical-align: top; }
+.docs-page img { max-width: 100%; border: 1px solid var(--line); border-radius: 5px; }
+.docs-page blockquote { margin: 14px 0; padding: 4px 16px; border-left: 3px solid #cfe0d5; color: #65716b; }
+@media (max-width: 900px) {
+  .docs-layout { grid-template-columns: 1fr; }
+  .docs-toc { position: static; }
+}
