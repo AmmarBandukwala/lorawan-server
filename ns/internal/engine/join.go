@@ -158,6 +158,7 @@ func (e *Engine) handleJoinRequest(ctx context.Context, frame gateway.UplinkFram
 
 	e.recordEvent(ctx, Event{
 		Kind: EventJoinAccept, DevEUI: dev.DevEUI, DevAddr: devAddr,
+		Group:     dev.Group,
 		GatewayID: frame.GatewayID,
 		Detail: fmt.Sprintf("session established on %s (JoinNonce %d, DevNonce %d)",
 			reg.CommonName(), appNonce, jr.DevNonce),

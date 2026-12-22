@@ -170,6 +170,7 @@ func (e *Engine) handleDataUplink(ctx context.Context, frame gateway.UplinkFrame
 		At:             e.now(),
 		DevEUI:         session.DevEUI,
 		DevAddr:        session.DevAddr,
+		Group:          dev.Group,
 		KeyEpoch:       session.KeyEpoch,
 		FCntUp:         fcntUp,
 		FPort:          fport,

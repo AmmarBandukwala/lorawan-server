@@ -338,9 +338,12 @@ type ChannelRequest struct {
 
 // UplinkRecord is an accepted uplink as handed to storage.
 type UplinkRecord struct {
-	At             time.Time
-	DevEUI         lorawan.EUI64
-	DevAddr        lorawan.DevAddr
+	At      time.Time
+	DevEUI  lorawan.EUI64
+	DevAddr lorawan.DevAddr
+	// Group is the device's grouping label, copied through for the integration
+	// layer; the engine itself never reads it.
+	Group          string
 	KeyEpoch       uint32
 	FCntUp         uint32
 	FPort          int // -1 when the frame carries no FPort
@@ -437,6 +440,12 @@ type Event struct {
 	DevAddr   lorawan.DevAddr
 	GatewayID lorawan.EUI64
 	FCntUp    uint32
+
+	// Group is the device's grouping label. Only the join-accept constructor
+	// sets it: it exists for the integration layer, which forwards nothing but
+	// join-accepts from this type, so every other constructor leaves it empty
+	// harmlessly.
+	Group string
 
 	// FPort is the application port the event belongs to, or nil when it belongs
 	// to none: a join, a MAC exchange, or a frame that never parsed far enough to

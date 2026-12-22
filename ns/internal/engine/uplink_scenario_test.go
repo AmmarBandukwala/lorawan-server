@@ -411,3 +411,35 @@ func TestLinkADRRejectsDataRateOutsideBandRange(t *testing.T) {
 		t.Errorf("RequestLinkADR(DR5), the band ceiling, failed: %v", err)
 	}
 }
+
+// TestUplinkRecordCarriesTheDeviceGroup pins that the integration layer can
+// route by use case: the record handed to the recorder names the device's
+// group, not just its identifier.
+func TestUplinkRecordCarriesTheDeviceGroup(t *testing.T) {
+	env := testenv.New(t, nil)
+	ctx := context.Background()
+	devEUI := testenv.MustEUI64(t, testenv.DevEUI)
+
+	simDev, _ := env.Join()
+
+	// The group is set after the join, the way an operator edits it: the
+	// engine re-reads the device per frame, so the next record must carry it.
+	dev, err := env.Store.DeviceByDevEUI(ctx, devEUI)
+	if err != nil {
+		t.Fatalf("DeviceByDevEUI: %v", err)
+	}
+	dev.Group = "cold-chain"
+	if err := env.Store.SaveDevice(ctx, dev); err != nil {
+		t.Fatalf("SaveDevice: %v", err)
+	}
+
+	env.Uplink(simDev, sim.UplinkOptions{FPort: 10, Payload: []byte("19.5")}, gateway.RxWindow1)
+
+	uplinks := env.Store.Uplinks()
+	if len(uplinks) != 1 {
+		t.Fatalf("recorded uplinks = %d, want 1", len(uplinks))
+	}
+	if uplinks[0].Group != "cold-chain" {
+		t.Errorf("record group = %q, want cold-chain", uplinks[0].Group)
+	}
+}

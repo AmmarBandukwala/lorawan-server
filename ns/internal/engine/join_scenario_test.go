@@ -227,3 +227,40 @@ func TestRejoinBumpsKeyEpochAndJoinNonce(t *testing.T) {
 		t.Errorf("device NextJoinNonce = %d, want 2", dev.NextJoinNonce)
 	}
 }
+
+// TestJoinAcceptEventCarriesTheDeviceGroup pins that a consumer learning of a
+// device's arrival already knows its use case: the join-accept event carries
+// the group, so the first published event is routable, not just the data ones.
+func TestJoinAcceptEventCarriesTheDeviceGroup(t *testing.T) {
+	env := testenv.New(t, nil)
+	ctx := context.Background()
+
+	dev := env.Provision(true)
+	dev.Group = "cold-chain"
+	if err := env.Store.SaveDevice(ctx, dev); err != nil {
+		t.Fatalf("SaveDevice: %v", err)
+	}
+
+	// The join runs inline rather than through env.Join because that helper
+	// re-provisions the device, which would wipe the group before the join.
+	simDev := sim.New(testenv.MustEUI64(t, testenv.DevEUI),
+		testenv.MustEUI64(t, testenv.JoinEUI), testenv.MustKey(t, testenv.AppKey),
+		env.Engine.Config().NetID)
+	wire, err := simDev.NextJoinRequest()
+	if err != nil {
+		t.Fatalf("NextJoinRequest: %v", err)
+	}
+	if err := env.Engine.HandleUplink(ctx, testenv.UplinkFrame(wire,
+		gateway.RxWindow1, testenv.EU868Ch0Hz, testenv.EU868DR5)); err != nil {
+		t.Fatalf("HandleUplink(join): %v", err)
+	}
+	env.Settle()
+
+	events := env.Store.EventsOfKind(engine.EventJoinAccept)
+	if len(events) != 1 {
+		t.Fatalf("join_accept events = %d, want 1", len(events))
+	}
+	if events[0].Group != "cold-chain" {
+		t.Errorf("join event group = %q, want cold-chain", events[0].Group)
+	}
+}
