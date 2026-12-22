@@ -13,6 +13,7 @@ func TestParseMQTTTopic(t *testing.T) {
 		in      string
 		want    string
 		devEUI  bool
+		group   bool
 		kind    bool
 		wantErr bool
 	}{
@@ -20,6 +21,11 @@ func TestParseMQTTTopic(t *testing.T) {
 		{in: "  fieldnode/up  ", want: "fieldnode/up"},
 		{in: "fieldnode/{dev_eui}/up", want: "fieldnode/{dev_eui}/up", devEUI: true},
 		{in: "fieldnode/{dev_eui}/{kind}", want: "fieldnode/{dev_eui}/{kind}", devEUI: true, kind: true},
+		{in: "fieldnode/{group}/{dev_eui}/{kind}", want: "fieldnode/{group}/{dev_eui}/{kind}",
+			group: true, devEUI: true, kind: true},
+		// A template that never mentions {group} must parse and behave exactly
+		// as before, group or no group.
+		{in: "fieldnode/events", want: "fieldnode/events"},
 		// A wildcard is only valid when subscribing; publishing to one is a
 		// protocol error most brokers reject at the wire level.
 		{in: "fieldnode/+/up", wantErr: true},
@@ -42,7 +48,7 @@ func TestParseMQTTTopic(t *testing.T) {
 			t.Errorf("parseMQTTTopic(%q): %v", tc.in, err)
 			continue
 		}
-		if got.raw != tc.want || got.devEUI != tc.devEUI || got.kind != tc.kind {
+		if got.raw != tc.want || got.devEUI != tc.devEUI || got.group != tc.group || got.kind != tc.kind {
 			t.Errorf("parseMQTTTopic(%q) = %+v", tc.in, got)
 		}
 	}
@@ -59,18 +65,21 @@ func TestMQTTRenderCannotForgeTopicLevels(t *testing.T) {
 		t.Fatalf("parseMQTTTopic: %v", err)
 	}
 	cases := []struct {
-		devEUI, kind string
-		want         string
+		devEUI, kind, group string
+		want                string
 	}{
-		{"0011223344556677", "uplink", "fieldnode/0011223344556677/uplink"},
-		{"a/b/c", "uplink", "fieldnode/a-b-c/uplink"},
+		{"0011223344556677", "uplink", "", "fieldnode/0011223344556677/uplink"},
+		{"a/b/c", "uplink", "", "fieldnode/a-b-c/uplink"},
 		// Dots are legal in an MQTT topic level, so they are left alone; the
 		// invariant that matters is that the level count cannot grow.
-		{"..", "up", "fieldnode/../up"},
-		{"", "", "fieldnode/unknown/unknown"},
+		{"..", "up", "", "fieldnode/../up"},
+		{"", "", "", "fieldnode/unknown/unknown"},
+		// A group is operator free text; a template that never mentions it must
+		// stay immune to it.
+		{"0011223344556677", "uplink", "a/b+c#d", "fieldnode/0011223344556677/uplink"},
 	}
 	for _, tc := range cases {
-		got := tmpl.render(tc.devEUI, tc.kind)
+		got := tmpl.render(tc.devEUI, tc.kind, tc.group)
 		if got != tc.want {
 			t.Errorf("render(%q,%q) = %q, want %q", tc.devEUI, tc.kind, got, tc.want)
 		}
@@ -84,6 +93,34 @@ func TestMQTTRenderCannotForgeTopicLevels(t *testing.T) {
 		if n := strings.Count(got, "/"); n != 2 {
 			t.Errorf("render(%q,%q) = %q has %d levels, want the template's 3",
 				tc.devEUI, tc.kind, got, n+1)
+		}
+	}
+}
+
+// TestMQTTRenderSubstitutesGroup covers the template that does use the group:
+// the operator's free text gets the same sanitizing as an identifier, and an
+// ungrouped device still produces a valid topic.
+func TestMQTTRenderSubstitutesGroup(t *testing.T) {
+	tmpl, err := parseMQTTTopic("fieldnode/{group}/{dev_eui}")
+	if err != nil {
+		t.Fatalf("parseMQTTTopic: %v", err)
+	}
+	cases := []struct{ group, want string }{
+		{"cold-chain", "fieldnode/cold-chain/0011223344556677"},
+		{"Plant room", "fieldnode/Plant-room/0011223344556677"},
+		{"a/b+c#d", "fieldnode/a-b-c-d/0011223344556677"},
+		// An ungrouped device is not a broken topic; it is "unknown", the
+		// same answer the DevEUI sanitizer gives for empty.
+		{"", "fieldnode/unknown/0011223344556677"},
+	}
+	for _, tc := range cases {
+		got := tmpl.render("0011223344556677", "uplink", tc.group)
+		if got != tc.want {
+			t.Errorf("render(group=%q) = %q, want %q", tc.group, got, tc.want)
+		}
+		if n := strings.Count(got, "/"); n != 2 {
+			t.Errorf("render(group=%q) = %q has %d levels, want the template's 3",
+				tc.group, got, n+1)
 		}
 	}
 }

@@ -30,8 +30,8 @@ import (
 
 const (
 	// DefaultMQTTTopic is where events go when no topic is configured. It is a
-	// single shared topic; per-device routing is available by templating
-	// {dev_eui} into the configured topic.
+	// single shared topic; per-device or per-group routing is available by
+	// templating {dev_eui} or {group} into the configured topic.
 	DefaultMQTTTopic = "fieldnode/events"
 
 	defaultMQTTConnectTimeout  = 10 * time.Second
@@ -47,8 +47,9 @@ type MQTTConfig struct {
 	// tls://host:8883, mqtts://host:8883, ws:// or wss://.
 	BrokerURL string
 
-	// Topic receives every event. {dev_eui} and {kind} are substituted, so
-	// "fieldnode/{dev_eui}/{kind}" fans out per device. Substitution happens
+	// Topic receives every event. {dev_eui}, {group} and {kind} are
+	// substituted, so "fieldnode/{group}/{dev_eui}/{kind}" fans out per device
+	// and lets a subscriber take a whole use case at once. Substitution happens
 	// only in the topic string, never in the payload.
 	Topic string
 
@@ -107,6 +108,7 @@ type MQTT struct {
 type mqttTopic struct {
 	raw    string
 	devEUI bool
+	group  bool
 	kind   bool
 }
 
@@ -130,6 +132,9 @@ func parseMQTTTopic(raw string) (mqttTopic, error) {
 	if strings.Contains(raw, "{dev_eui}") {
 		t.devEUI = true
 	}
+	if strings.Contains(raw, "{group}") {
+		t.group = true
+	}
 	if strings.Contains(raw, "{kind}") {
 		t.kind = true
 	}
@@ -139,10 +144,13 @@ func parseMQTTTopic(raw string) (mqttTopic, error) {
 // render substitutes the identifiers. Values are sanitised rather than
 // URL-escaped: a topic level cannot contain "/" or a wildcard, and a DevEUI
 // that does would otherwise forge extra levels in the topic tree.
-func (t mqttTopic) render(devEUI, kind string) string {
+func (t mqttTopic) render(devEUI, kind, group string) string {
 	out := t.raw
 	if t.devEUI {
 		out = strings.ReplaceAll(out, "{dev_eui}", sanitizeTopicLevel(devEUI))
+	}
+	if t.group {
+		out = strings.ReplaceAll(out, "{group}", sanitizeTopicLevel(group))
 	}
 	if t.kind {
 		out = strings.ReplaceAll(out, "{kind}", sanitizeTopicLevel(kind))
@@ -313,7 +321,7 @@ func (m *MQTT) Publish(ctx context.Context, ev Event) error {
 	if err != nil {
 		return err
 	}
-	topic := m.tmpl.render(ev.DeviceEUI, ev.Kind)
+	topic := m.tmpl.render(ev.DeviceEUI, ev.Kind, ev.Group)
 
 	// Bounded by whichever deadline is sooner, so a shutdown that cancels the
 	// context does not wait out the full publish timeout.
