@@ -706,7 +706,7 @@ h1 { color: #25322c; font-size: 24px; font-weight: 650; letter-spacing: 0; line-
   width: 32px; height: 32px; border-radius: 9px;
   background: var(--green-soft); color: var(--green);
 }
-.chat-notice-icon.is-unreachable, .chat-notice-icon.is-failed { background: #fbeceb; color: #a34e43; }
+.chat-notice-icon.is-unreachable { background: #fbeceb; color: #a34e43; }
 .chat-notice-icon.is-not-configured { background: #f6f1e7; color: #9b7440; }
 
 /* The scrolling region. min-height: 0 is not decoration: a flex child defaults to

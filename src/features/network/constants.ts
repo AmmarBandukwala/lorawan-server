@@ -25,6 +25,22 @@ export const EUI_HEX_DIGITS = 16
 export const APP_KEY_HEX_DIGITS = 32
 
 /**
+ * The ceiling on a free-text display name — device, model, facility or
+ * operator — mirrored from the server's own limit, so a form stops the
+ * operator where the API would and the two never disagree by a character.
+ */
+export const NAME_MAX_LENGTH = 120
+
+/**
+ * The other free-text ceilings, each mirroring the server's limit for the same
+ * field, for the same reason as NAME_MAX_LENGTH.
+ */
+export const GROUP_MAX_LENGTH = 60
+export const OPERATOR_ROLE_MAX_LENGTH = 80
+export const ATTRIBUTE_KEY_MAX_LENGTH = 40
+export const ATTRIBUTE_VALUE_MAX_LENGTH = 200
+
+/**
  * Bands offered when the network server cannot be asked.
  *
  * The console normally reads the authoritative list from `GET /api/v1/regions`,
@@ -61,6 +77,19 @@ export const SIGNAL_QUALITY = {
 
 /** Battery percentage below which a device is flagged for replacement. */
 export const LOW_BATTERY_PERCENT = 20
+
+/**
+ * The id rule the server enforces on slugs — device models and integration
+ * destinations both use it — mirrored here for a local message.
+ *
+ * The server is the authority and validates again; this only turns a mistyped
+ * id into a message in the right field before a round trip. It is stated once
+ * because the two forms must not drift into accepting different ids than the
+ * other does.
+ */
+export const SLUG_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{1,63}$/
+export const SLUG_ID_RULE_MESSAGE =
+  'An id is 2 to 64 characters of lower-case letters, digits, "-" or "_", starting with a letter or digit.'
 
 /**
  * How each gateway transport the network server reports is written in the

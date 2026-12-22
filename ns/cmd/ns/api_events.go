@@ -3,12 +3,10 @@ package main
 import (
 	"fmt"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/fieldnode/lorawan-server/ns/internal/engine"
-	"github.com/fieldnode/lorawan-server/ns/internal/lorawan"
 	"github.com/fieldnode/lorawan-server/ns/internal/pgstore"
 )
 
@@ -110,21 +108,9 @@ func (s *apiServer) handleListEvents(w http.ResponseWriter, r *http.Request) {
 			"event history is not available with this database configuration")
 		return
 	}
-	limit := 50
-	if raw := r.URL.Query().Get("limit"); raw != "" {
-		n, err := strconv.Atoi(raw)
-		if err != nil || n <= 0 {
-			badRequest(w, "limit must be a positive number")
-			return
-		}
-		limit = n
-	}
-	devEUI := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("dev_eui")))
-	if devEUI != "" {
-		if _, err := lorawan.ParseEUI64(devEUI); err != nil {
-			badRequest(w, "dev_eui must be 16 hexadecimal characters")
-			return
-		}
+	limit, devEUI, ok := listHistoryQuery(w, r)
+	if !ok {
+		return
 	}
 	// An unrecognised kind is refused rather than passed down: the store would
 	// answer with an empty list, and "no join-accepts have happened" is a very

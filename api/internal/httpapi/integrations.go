@@ -6,7 +6,6 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"regexp"
 	"strings"
 	"time"
 )
@@ -25,11 +24,6 @@ import (
 // nothing here returns one. Bodies are forwarded byte for byte and responses are
 // passed through, so the relay cannot be the place a credential leaks from.
 
-// integrationIDPattern mirrors the network server's destination id rule, so a
-// mistyped id is refused here with a message naming the field rather than after a
-// round trip — and it is what makes building the path by concatenation safe.
-var integrationIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{1,63}$`)
-
 // maxIntegrationBody mirrors the network server's own cap. Matching it means a
 // body this service refuses is one the network server would have refused too,
 // for the same stated reason.
@@ -44,7 +38,7 @@ const integrationTestTimeout = 20 * time.Second
 // pathIntegrationID reads and validates the destination id from the route.
 func pathIntegrationID(w http.ResponseWriter, r *http.Request) (string, bool) {
 	id := strings.TrimSpace(r.PathValue("id"))
-	if !integrationIDPattern.MatchString(id) {
+	if !slugIDPattern.MatchString(id) {
 		writeError(w, http.StatusBadRequest, ErrIntegrationIDInvalid)
 		return "", false
 	}

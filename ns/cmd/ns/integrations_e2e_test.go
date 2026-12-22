@@ -43,6 +43,8 @@ func (c *captureGW) next() (gateway.DownlinkFrame, bool) {
 	return f, true
 }
 
+// quietLog is the package-wide test logger: these tests assert behaviour, not
+// log output, so the noise goes to io.Discard.
 func quietLog() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
 
 // received is one delivery the webhook endpoint accepted.

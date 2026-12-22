@@ -39,8 +39,9 @@ type Config struct {
 	// treated as zero. Zero means "no window", not DefaultAggregationDelay, so
 	// an operator can turn the feature off; DefaultConfig opts in.
 	AggregationDelay time.Duration
-	// DownlinkPowerdBm is the TX power handed to the gateway; the transport
-	// clamps it to its own and the band's limits.
+	// DownlinkPowerdBm is the TX power handed to the gateway; the engine
+	// clamps it to the band's limit for the transmit frequency before it
+	// leaves.
 	DownlinkPowerdBm int8
 	// DeviceStatusEvery asks every Nth accepted uplink for a battery/margin
 	// report (0 disables the periodic poll).

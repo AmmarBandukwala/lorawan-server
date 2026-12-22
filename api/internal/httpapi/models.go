@@ -6,7 +6,6 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -31,11 +30,6 @@ import (
 // configured. Everything else passes through byte for byte, including a failing
 // test-decode, which is a verdict rather than an error.
 
-// modelIDPattern mirrors the network server's slug rule. Checking it here turns a
-// mistyped slug into a rejection that names the field before a round trip, and it
-// is what makes modelPath safe to build by concatenation.
-var modelIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{1,63}$`)
-
 // MaxModelBodyBytes bounds a model request. A payload formatter may be 64 KiB at
 // the network server, so the relay cannot use the 16 KiB cap the rest of the API
 // applies — a vendor decoder between those two sizes would be refused here with a
@@ -49,7 +43,7 @@ const maxUplinkLimit = 500
 // pathModelID reads and validates the slug from the route.
 func pathModelID(w http.ResponseWriter, r *http.Request) (string, bool) {
 	id := strings.TrimSpace(r.PathValue("model_id"))
-	if !modelIDPattern.MatchString(id) {
+	if !slugIDPattern.MatchString(id) {
 		writeError(w, http.StatusBadRequest, ErrModelIDInvalid)
 		return "", false
 	}
@@ -81,9 +75,9 @@ func modelBody(w http.ResponseWriter, r *http.Request) (json.RawMessage, bool) {
 	return json.RawMessage(body), true
 }
 
-// requireController is the guard every relay shares: without a configured network
-// server there is nothing to ask, and saying so beats a 502 that implies one is
-// merely unreachable.
+// requireController is the guard every handler that reaches the network server
+// shares: without a configured one there is nothing to ask, and saying so beats a
+// 502 that implies one is merely unreachable.
 func (s *Server) requireController(w http.ResponseWriter) bool {
 	if s.controller == nil {
 		writeError(w, http.StatusServiceUnavailable, ErrControllerNotConfigured)
@@ -258,7 +252,7 @@ func validateModelIDField(value *string) string {
 	if trimmed == "" {
 		return ""
 	}
-	if utf8.RuneCountInString(trimmed) > 64 || !modelIDPattern.MatchString(trimmed) {
+	if utf8.RuneCountInString(trimmed) > 64 || !slugIDPattern.MatchString(trimmed) {
 		return ErrModelIDInvalid
 	}
 	return ""

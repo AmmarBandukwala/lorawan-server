@@ -27,7 +27,7 @@ func (d *Deps) write(ctx context.Context, tool string, in any, devEUI, reason st
 	started := time.Now()
 	status, raw, err := call()
 
-	outcome := "ok"
+	outcome := outcomeOK
 	if err != nil {
 		outcome = outcomeOf(err)
 	}
@@ -45,6 +45,31 @@ func (d *Deps) write(ctx context.Context, tool string, in any, devEUI, reason st
 	}
 	return text(string(redact.Body(raw))), nil, nil
 }
+
+// deviceWrite is the shared body of the writes that take nothing but a device
+// and a stated purpose: clean the identifier, insist on the reason, and hand
+// the actual call to the audited write. Both steps run before d.write, so a
+// malformed call is refused without an audit line claiming it was attempted.
+func (d *Deps) deviceWrite(ctx context.Context, tool string, in devEUIReasonIn,
+	call func(devEUI string) (int, json.RawMessage, error),
+) (*mcp.CallToolResult, any, error) {
+
+	devEUI, err := cleanDevEUI(in.DevEUI)
+	if err != nil {
+		return nil, nil, err
+	}
+	reason, err := requireReason(in.Reason)
+	if err != nil {
+		return nil, nil, err
+	}
+	return d.write(ctx, tool, in, devEUI, reason, func() (int, json.RawMessage, error) {
+		return call(devEUI)
+	})
+}
+
+// outcomeOK is the audit outcome for a call that succeeded; the failure classes
+// are produced by outcomeOf below.
+const outcomeOK = "ok"
 
 // outcomeOf is a short class, never the error text: an upstream's message can carry
 // anything, including a connection string, and a log line is not where that belongs.

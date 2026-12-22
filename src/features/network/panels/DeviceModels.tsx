@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Braces, CircleCheck, Plus, TriangleAlert, X } from 'lucide-react'
 import { createModel, deleteModel, fetchModel, fetchModels, modelIdProblem, testModelDecode, updateModel } from '../control/models'
 import type { DecodeTrial } from '../control/models'
@@ -6,6 +6,8 @@ import { formatDecoded } from '../control/traffic'
 import type { DeviceModel, NetworkStatus } from '../control/types'
 import { DecodeHealthPanel } from './NetworkHealth'
 import { failureMessage } from '../control/http'
+import { NAME_MAX_LENGTH } from '../constants'
+import { useReloadableList } from '../hooks/useReloadableList'
 
 /**
  * Device models: the sensor types on this network and how their bytes are read.
@@ -24,9 +26,8 @@ import { failureMessage } from '../control/http'
  *   invisible until someone wonders where the readings went.
  */
 export function DeviceModels({ decoding }: { decoding?: NetworkStatus['decoding'] } = {}) {
-  const [models, setModels] = useState<DeviceModel[]>([])
-  const [loadError, setLoadError] = useState('')
-  const [loaded, setLoaded] = useState(false)
+  const { items: models, loadError, loaded, load } = useReloadableList(
+    fetchModels, 'Device models are unavailable.')
 
   // The editor works on one model at a time. `editing` is null when the list is
   // showing; a new model is the same editor with no stored record behind it.
@@ -37,26 +38,6 @@ export function DeviceModels({ decoding }: { decoding?: NetworkStatus['decoding'
   // look perfectly configured in the database while every frame from its devices
   // goes undecoded.
   const brokenIds = new Set((decoding?.broken_models ?? []).map((model) => model.model_id))
-
-  const load = useCallback(async () => {
-    try {
-      setModels(await fetchModels())
-      setLoadError('')
-    } catch (error) {
-      // A console without a network server, or one whose database cannot hold
-      // models, answers 503. Saying so beats an empty list that implies nobody has
-      // created a model yet.
-      setModels([])
-      setLoadError(failureMessage(error, 'Device models are unavailable.'))
-    } finally {
-      setLoaded(true)
-    }
-  }, [])
-
-  useEffect(() => {
-    const first = setTimeout(() => void load(), 0)
-    return () => clearTimeout(first)
-  }, [load])
 
   function close() {
     setEditing(null)
@@ -336,7 +317,7 @@ function ModelEditor({ modelId, isNew, onClose, onCreated }: {
 
         <label>
           Name
-          <input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} placeholder="Cold-chain probe, revision 2" />
+          <input value={name} onChange={(event) => setName(event.target.value)} maxLength={NAME_MAX_LENGTH} placeholder="Cold-chain probe, revision 2" />
           {nameProblem && <small className="form-error">{nameProblem}</small>}
         </label>
 

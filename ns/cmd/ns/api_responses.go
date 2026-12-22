@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/fieldnode/lorawan-server/ns/internal/engine"
 	"github.com/fieldnode/lorawan-server/ns/internal/lorawan"
@@ -45,6 +47,39 @@ func pathDevEUI(w http.ResponseWriter, r *http.Request) (lorawan.EUI64, bool) {
 	return v, true
 }
 
+// devEUIUnprovisioned is the 404 body for a device the store does not have.
+// The wording is part of the outward contract — the MCP client maps it to a
+// named error — so it is spelled once here.
+func devEUIUnprovisioned(eui lorawan.EUI64) string {
+	return "dev_eui " + eui.String() + " is not provisioned"
+}
+
+// listHistoryQuery parses the query shared by the history endpoints (events and
+// uplinks): an optional limit, refused unless it is a positive number, and an
+// optional DevEUI filter, refused unless it parses. Refusing a malformed filter
+// rather than passing it down matters — the store would answer with an empty
+// list, and "nothing happened" is a very different claim from "you asked for a
+// device that does not exist".
+func listHistoryQuery(w http.ResponseWriter, r *http.Request) (limit int, devEUI string, ok bool) {
+	limit = 50
+	if raw := r.URL.Query().Get("limit"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n <= 0 {
+			badRequest(w, "limit must be a positive number")
+			return 0, "", false
+		}
+		limit = n
+	}
+	devEUI = strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("dev_eui")))
+	if devEUI != "" {
+		if _, err := lorawan.ParseEUI64(devEUI); err != nil {
+			badRequest(w, msgDevEUIHex)
+			return 0, "", false
+		}
+	}
+	return limit, devEUI, true
+}
+
 func writeJSON(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
@@ -77,6 +112,7 @@ const (
 	msgDeviceDeleteFail = "device could not be deleted"
 	msgDeviceListFailed = "device list unavailable"
 	msgEventListFailed  = "event history unavailable"
+	msgDevEUIHex        = "dev_eui must be 16 hexadecimal characters"
 )
 
 func badRequest(w http.ResponseWriter, msg string) { writeError(w, http.StatusBadRequest, msg) }

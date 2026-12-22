@@ -6,10 +6,6 @@ import (
 	"github.com/fieldnode/lorawan-server/ns/internal/region"
 )
 
-func ch(freq uint32, rates ...int) region.Channel {
-	return region.Channel{FrequencyHz: freq, DataRates: rates, Enabled: true}
-}
-
 // TestWithUserChannelsExtendsThePlan covers the ordinary case: a channel beyond
 // the band's fixed plan is appended, enabled, and marked user-defined.
 func TestWithUserChannelsExtendsThePlan(t *testing.T) {

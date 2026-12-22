@@ -156,7 +156,7 @@ func (u *UserChannels) SupportsDataRateOnChannel(channelIndex, dataRateIndex int
 // has user channels beyond the band's fixed plan.
 //
 // ChMaskCntl only ever addresses the fixed plan (blocks of 16 starting at 0), so
-// a mask coming from a LinkADRReq says nothing about channels 64 and up. Those
+// a mask coming from a LinkADRReq says nothing about channels beyond it. Those
 // keep their enabled state instead of being switched off by a mask that never
 // mentioned them — which is the difference between a device losing one channel
 // and losing its whole user plan on the next ADR command.

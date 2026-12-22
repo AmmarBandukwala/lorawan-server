@@ -12,11 +12,31 @@
 import type { AttributeRow, DeviceEdit, DeviceForm, DeviceLocation, ProvisionedDevice } from './types'
 import { request } from './http'
 
+/**
+ * Reads one device's settings.
+ *
+ * Needed before an edit rather than at save time so the form can show what is
+ * actually stored. A form that assumed defaults would write those assumptions
+ * over settings nobody reviewed.
+ */
 export const fetchDevice = (devEUI: string) =>
   request<ProvisionedDevice>('GET', `/devices/${devEUI}`, undefined, {
     404: 'This device is not provisioned on the network.',
   })
 
+/**
+ * Attribute rows as the map that gets stored, or a message when they cannot be
+ * one.
+ *
+ * Keys are lower-cased and trimmed here, matching the network server, so what the
+ * operator sees in the form is what comes back after a save. Leaving the
+ * normalisation to the server would make a saved device appear to have acquired
+ * different tags than the ones that were typed.
+ *
+ * Two rows that normalise to the same key are refused rather than collapsed:
+ * "Line" and "line " describing different things is a question only the operator
+ * can answer.
+ */
 export function attributeMap(rows: AttributeRow[]): { map?: Record<string, string>; problem?: string } {
   const map: Record<string, string> = {}
   for (const row of rows) {
@@ -48,7 +68,7 @@ export function attributeRows(map: Record<string, string> | undefined): Attribut
  * Object comparison would always report a change, because building the map from
  * the form produces a new object every render.
  */
-export function sameAttributes(
+function sameAttributes(
   a: Record<string, string> | undefined,
   b: Record<string, string>,
 ): boolean {
@@ -75,7 +95,7 @@ export function locationFields(location: DeviceLocation | undefined): {
 }
 
 /** Whether a position matches what is stored, altitude included. */
-export function sameLocation(a: DeviceLocation, b: DeviceLocation): boolean {
+function sameLocation(a: DeviceLocation, b: DeviceLocation): boolean {
   return a.latitude === b.latitude && a.longitude === b.longitude &&
     (a.altitude ?? null) === (b.altitude ?? null)
 }
@@ -89,7 +109,7 @@ export function sameLocation(a: DeviceLocation, b: DeviceLocation): boolean {
  * A half-typed position returns undefined so it cannot be sent — the caller
  * shows locationProblem instead.
  */
-export function positionFromForm(
+function positionFromForm(
   form: DeviceForm,
   stored: DeviceLocation | undefined,
 ): DeviceLocation | null | undefined {
@@ -264,12 +284,3 @@ export const deleteDevice = (devEUI: string) =>
   request<Record<string, never>>('DELETE', `/devices/${devEUI}`, undefined, {
     404: 'This device is not provisioned on the network.',
   })
-
-/**
- * Battery as an operator reads it.
- *
- * The LoRaWAN field is 0..255 with 255 reserved for "cannot measure", which is
- * not a full charge, and an absent value means the device has never been asked.
- * Collapsing those three into one number would report a device that cannot
- * measure its cell as fully charged.
- */

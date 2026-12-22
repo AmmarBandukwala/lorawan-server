@@ -5,8 +5,9 @@ import "time"
 // AS923 (RP002 1.0.3 §3) with the frequency-offset variants:
 // AS923 (0 Hz), AS923-2 / JS1 (-1.8 MHz), AS923-3 / JS2 (-6.6 MHz),
 // AS923-4 (-5.9 MHz). Dwell-time tables follow the 400 ms variant
-// (lrwn default for repeater-compatible networks); the engine can relax
-// them per device via TXParamSetup.
+// (lrwn default for repeater-compatible networks); a device's own
+// TXParamSetup dwell answer is recorded on the session but does not
+// change these tables.
 
 type as923 struct{ base }
 
@@ -85,10 +86,12 @@ func newAS923(name string, freqOffsetHz uint32) *as923 {
 		// the 400 ms uplink dwell time that RP002 requires by default, lrwn's
 		// table becomes {0:0, 1:0, 2:19, 3:61, 4:133, 5:250, 6:250, 7:250} — DR0
 		// and DR1 are unusable because their time on air exceeds the dwell limit.
-		// This build does not model dwell time (see UplinkDwellTime, which
-		// reports 0), so the no-dwell table is the consistent choice. Wiring
-		// TXParamSetupReq to dwell time must switch this table at the same time,
-		// or the server will keep offering DR0 to a device that cannot use it.
+		// This table is the no-dwell variant: the dwell limit is enforced
+		// separately when a downlink is scheduled (see the dwell check in
+		// dutycycle.go), which rejects any frame whose airtime exceeds it
+		// whatever this table allows. Wiring TXParamSetupReq to dwell time must
+		// switch this table at the same time, or the server will keep offering
+		// DR0 to a device that cannot use it.
 		maxDownlinkPL: map[int]int{0: 59, 1: 59, 2: 59, 3: 123, 4: 250, 5: 250, 6: 250, 7: 250},
 		rx1SameFreq:   true,
 	}}

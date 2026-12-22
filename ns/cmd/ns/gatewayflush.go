@@ -23,6 +23,15 @@ type gatewayRegistry interface {
 	Presence() []gateway.Presence
 }
 
+// DefaultGatewayFlushInterval is how often the registry is written.
+//
+// It matches the forwarder's own 30-second stat cadence: Presence does not need
+// finer resolution than the transport reports, and the dashboard's freshness
+// window is minutes. Named so config.go and the persister below cannot drift
+// into defaulting to different intervals, the way DefaultLedgerFlushInterval
+// already prevents for the duty-cycle books.
+const DefaultGatewayFlushInterval = 30 * time.Second
+
 // startGatewayPersister keeps ns_gateways in step with the live registry.
 //
 // Why a timer and not a write per packet: a forwarder sends a stat every 30
@@ -42,7 +51,7 @@ func startGatewayPersister(ctx context.Context, log *slog.Logger, reg gatewayReg
 		return func() {}
 	}
 	if interval <= 0 {
-		interval = 30 * time.Second
+		interval = DefaultGatewayFlushInterval
 	}
 
 	done := make(chan struct{})

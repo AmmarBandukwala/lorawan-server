@@ -117,7 +117,7 @@ func loadConfig() (config, error) {
 		databaseURL:          strings.TrimSpace(os.Getenv("NS_DATABASE_URL")),
 		seedDevices:          strings.TrimSpace(os.Getenv("NS_SEED_DEVICES")),
 		gatewayTimeout:       envDuration("NS_GATEWAY_TIMEOUT", 3*time.Minute),
-		gatewayFlushInterval: envDuration("NS_GATEWAY_FLUSH_INTERVAL", 30*time.Second),
+		gatewayFlushInterval: envDuration("NS_GATEWAY_FLUSH_INTERVAL", DefaultGatewayFlushInterval),
 		ledgerFlushInterval:  envDuration("NS_LEDGER_FLUSH_INTERVAL", DefaultLedgerFlushInterval),
 
 		// -1 means "unset", so the engine's own default stays authoritative and

@@ -59,11 +59,6 @@ type Config struct {
 	Logger  *slog.Logger
 	Clock   func() time.Time
 
-	// GatewayTimeout decides "online" for a station. The station keeps the
-	// connection open and sends timesync on its own schedule, so this is
-	// generous by default.
-	GatewayTimeout time.Duration
-
 	// ReadTimeout is how long a connection may go without any message before
 	// the server considers it dead. It must exceed the station's keepalive
 	// interval or the server drops healthy gateways.
@@ -176,9 +171,6 @@ func New(cfg Config) (*Server, error) {
 	}
 	if cfg.Clock == nil {
 		cfg.Clock = time.Now
-	}
-	if cfg.GatewayTimeout <= 0 {
-		cfg.GatewayTimeout = 3 * time.Minute
 	}
 	if cfg.ReadTimeout <= 0 {
 		cfg.ReadTimeout = 90 * time.Second

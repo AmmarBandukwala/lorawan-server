@@ -30,15 +30,15 @@ func (e *Engine) HandleUplink(ctx context.Context, frame gateway.UplinkFrame) er
 		return errors.New("engine: empty PHYPayload")
 	}
 	if _, err := e.regionFor(frame.RFRegion); err != nil {
-		return e.dropEvent(ctx, frame, nil, "unsupported_region", err.Error())
+		return e.dropEvent(ctx, frame, nil, reasonUnsupportedRegion, err.Error())
 	}
 
 	phy, err := lorawan.ParsePHYPayload(frame.PHYPayload)
 	if err != nil {
-		return e.dropEvent(ctx, frame, nil, "malformed_frame", err.Error())
+		return e.dropEvent(ctx, frame, nil, reasonMalformedFrame, err.Error())
 	}
 	if !phy.MHDR.MType.IsUplink() {
-		return e.dropEvent(ctx, frame, phy, "not_an_uplink",
+		return e.dropEvent(ctx, frame, phy, reasonNotAnUplink,
 			fmt.Sprintf("gateway delivered a %s frame", phy.MHDR.MType))
 	}
 
@@ -66,7 +66,7 @@ func (e *Engine) HandleUplink(ctx context.Context, frame gateway.UplinkFrame) er
 func (e *Engine) handleFrame(ctx context.Context, frame gateway.UplinkFrame) error {
 	phy, err := lorawan.ParsePHYPayload(frame.PHYPayload)
 	if err != nil {
-		return e.dropEvent(ctx, frame, nil, "malformed_frame", err.Error())
+		return e.dropEvent(ctx, frame, nil, reasonMalformedFrame, err.Error())
 	}
 
 	// The cross-process claim is taken here rather than on arrival so that the
@@ -97,7 +97,7 @@ func (e *Engine) handleFrame(ctx context.Context, frame gateway.UplinkFrame) err
 	case lorawan.MTypeUnconfirmedDataUp, lorawan.MTypeConfirmedDataUp:
 		return e.handleDataUplink(ctx, frame, phy)
 	default:
-		return e.dropEvent(ctx, frame, phy, "unsupported_mtype",
+		return e.dropEvent(ctx, frame, phy, reasonUnsupportedMType,
 			fmt.Sprintf("%s is not supported yet", phy.MHDR.MType))
 	}
 }

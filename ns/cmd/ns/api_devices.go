@@ -312,7 +312,7 @@ func (s *apiServer) handleGetDevice(w http.ResponseWriter, r *http.Request) {
 	}
 	d, err := s.devices.DeviceByDevEUI(r.Context(), devEUI)
 	if errors.Is(err, engine.ErrNotFound) {
-		notFound(w, "dev_eui "+devEUI.String()+" is not provisioned")
+		notFound(w, devEUIUnprovisioned(devEUI))
 		return
 	}
 	if err != nil {
@@ -387,7 +387,7 @@ func (s *apiServer) handleUpdateDevice(w http.ResponseWriter, r *http.Request) {
 
 	existing, err := s.devices.DeviceByDevEUI(r.Context(), pathEUI)
 	if errors.Is(err, engine.ErrNotFound) {
-		notFound(w, "dev_eui "+pathEUI.String()+" is not provisioned")
+		notFound(w, devEUIUnprovisioned(pathEUI))
 		return
 	}
 	if err != nil {
@@ -503,7 +503,7 @@ func (s *apiServer) handlePatchDevice(w http.ResponseWriter, r *http.Request) {
 
 	existing, err := s.devices.DeviceByDevEUI(r.Context(), pathEUI)
 	if errors.Is(err, engine.ErrNotFound) {
-		notFound(w, "dev_eui "+pathEUI.String()+" is not provisioned")
+		notFound(w, devEUIUnprovisioned(pathEUI))
 		return
 	}
 	if err != nil {
@@ -623,7 +623,7 @@ func (s *apiServer) handleDeleteDevice(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.devices.DeleteDevice(r.Context(), devEUI); err != nil {
 		if errors.Is(err, engine.ErrNotFound) {
-			notFound(w, "dev_eui "+devEUI.String()+" is not provisioned")
+			notFound(w, devEUIUnprovisioned(devEUI))
 			return
 		}
 		s.log.Error("delete a device", "dev_eui", devEUI, "err", err)

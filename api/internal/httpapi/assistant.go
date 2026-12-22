@@ -34,8 +34,8 @@ type AssistantInfo struct {
 }
 
 // WithAssistant enables the assistant endpoints. A nil assistant is ignored, which
-// lets main pass WithAssistant(cfg.Assistant, cfg.info()) and let an unset LLM_URL
-// mean "configured off" without a branch at the call site.
+// lets main pass the result of buildAssistant unconditionally and let unset
+// LLM_BASE_URL/LLM_MODEL mean "configured off" without a branch at the call site.
 func WithAssistant(a Assistant, info AssistantInfo) Option {
 	return func(s *Server) {
 		if a != nil {

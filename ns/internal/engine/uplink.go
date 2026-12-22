@@ -52,7 +52,7 @@ func (e *Engine) handleDataUplink(ctx context.Context, frame gateway.UplinkFrame
 	}
 	reg, err := e.regionFor(regionName)
 	if err != nil {
-		return e.dropEvent(ctx, frame, phy, "unsupported_region", err.Error())
+		return e.dropEvent(ctx, frame, phy, reasonUnsupportedRegion, err.Error())
 	}
 	reg = e.deviceRegion(session, reg)
 
@@ -124,14 +124,14 @@ func (e *Engine) handleDataUplink(ctx context.Context, frame gateway.UplinkFrame
 		}
 		parsed, err := lorawan.ParseMACCommandSet(fhdr.FOpts, true)
 		if err != nil {
-			return e.dropEvent(ctx, frame, phy, "malformed_mac_commands", err.Error())
+			return e.dropEvent(ctx, frame, phy, reasonMalformedMACCommands, err.Error())
 		}
 		cmds = append(cmds, parsed...)
 	}
 	if phy.MAC.FPort != nil && *phy.MAC.FPort == 0 && len(frmPayload) > 0 {
 		parsed, err := lorawan.ParseMACCommandSet(frmPayload, true)
 		if err != nil {
-			return e.dropEvent(ctx, frame, phy, "malformed_mac_commands", err.Error())
+			return e.dropEvent(ctx, frame, phy, reasonMalformedMACCommands, err.Error())
 		}
 		cmds = append(cmds, parsed...)
 		if len(parsed) > 0 {

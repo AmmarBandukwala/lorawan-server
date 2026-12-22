@@ -262,7 +262,7 @@ export type AssistantTurn = { role: 'user' | 'assistant'; content: string }
  * The assistant trims again on the server and says so in its prompt; this only stops
  * the request being refused outright.
  */
-export const MAX_HISTORY_TURNS = 40
+const MAX_HISTORY_TURNS = 40
 
 export function historyFor(turns: AssistantTurn[]): AssistantTurn[] {
   const usable = turns.filter((turn) => turn.content.trim() !== '')

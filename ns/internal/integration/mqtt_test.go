@@ -3,16 +3,10 @@ package integration
 import (
 	"context"
 	"encoding/json"
-	"io"
-	"log/slog"
 	"strings"
 	"testing"
 	"time"
 )
-
-func quietMQTT() *slog.Logger {
-	return slog.New(slog.NewTextHandler(io.Discard, nil))
-}
 
 func TestParseMQTTTopic(t *testing.T) {
 	cases := []struct {
@@ -105,7 +99,7 @@ func TestMQTTConfigValidation(t *testing.T) {
 		"unparseable url": {BrokerURL: "tcp://[::1"},
 	}
 	for name, cfg := range cases {
-		cfg.Logger = quietMQTT()
+		cfg.Logger = quietLogger()
 		// Nothing here should reach the network, so a tiny timeout keeps a
 		// regression loud rather than slow.
 		cfg.ConnectTimeout = time.Millisecond
@@ -127,7 +121,7 @@ func TestMQTTAcceptsAnUnreachableBroker(t *testing.T) {
 		BrokerURL:      "tcp://127.0.0.1:1",
 		Topic:          "fieldnode/{dev_eui}",
 		ConnectTimeout: 50 * time.Millisecond,
-		Logger:         quietMQTT(),
+		Logger:         quietLogger(),
 	})
 	if err != nil {
 		t.Fatalf("NewMQTT should accept a valid config with a dead broker: %v", err)
@@ -171,7 +165,7 @@ func TestMQTTPublishHonoursContextDeadline(t *testing.T) {
 		BrokerURL:      "tcp://127.0.0.1:1",
 		PublishTimeout: 5 * time.Second,
 		ConnectTimeout: 50 * time.Millisecond,
-		Logger:         quietMQTT(),
+		Logger:         quietLogger(),
 	})
 	if err != nil {
 		t.Fatalf("NewMQTT: %v", err)

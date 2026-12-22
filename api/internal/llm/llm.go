@@ -205,26 +205,6 @@ type Client struct {
 	total   time.Duration
 }
 
-// Option adjusts a Client at construction.
-type Option func(*Client)
-
-// WithTimeouts overrides the three budgets. Zero values keep their default, so a
-// caller can pass a Config's fields straight through without normalising them first.
-func WithTimeouts(connect, firstToken, total time.Duration) Option {
-	return func(c *Client) {
-		if connect > 0 {
-			c.connect = connect
-		}
-		if firstToken > 0 {
-			c.first = firstToken
-		}
-		if total > 0 {
-			c.total = total
-		}
-		c.http = newHTTPClient(c.connect, c.first)
-	}
-}
-
 // newHTTPClient expresses the connect and first-response budgets on the transport
 // rather than as http.Client.Timeout, and that distinction is the whole point of having
 // three budgets at all.
@@ -260,7 +240,7 @@ func newHTTPClient(connect, first time.Duration) *http.Client {
 
 // New builds a client. A bad URL is rejected here rather than on the first
 // completion, when the cause is much harder to see.
-func New(cfg Config, opts ...Option) (*Client, error) {
+func New(cfg Config) (*Client, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err
 	}
@@ -272,9 +252,8 @@ func New(cfg Config, opts ...Option) (*Client, error) {
 		first:   defaultFirstTokenBudget,
 		total:   defaultTotalTimeout,
 	}
-	// The config's own budgets win over the defaults, and WithTimeouts still wins
-	// over both, so a caller has exactly one way to override and it is the last one
-	// applied.
+	// The config's own budgets win over the defaults, so a caller has exactly one
+	// way to override.
 	if cfg.ConnectTimeout > 0 {
 		c.connect = cfg.ConnectTimeout
 	}
@@ -288,9 +267,6 @@ func New(cfg Config, opts ...Option) (*Client, error) {
 	// of them: building it first is how the first-token budget ended up not applying
 	// to the one transport setting that decides whether a slow model gets answered.
 	c.http = newHTTPClient(c.connect, c.first)
-	for _, opt := range opts {
-		opt(c)
-	}
 	return c, nil
 }
 

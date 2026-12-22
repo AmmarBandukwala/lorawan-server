@@ -55,6 +55,8 @@ func waitFor(t *testing.T, what string, cond func() bool) {
 	t.Fatalf("timed out waiting for %s", what)
 }
 
+// quietLogger is the package-wide test logger: these tests assert behaviour,
+// not log output, so the noise goes to io.Discard.
 func quietLogger() *slog.Logger {
 	return slog.New(slog.NewTextHandler(io.Discard, nil))
 }

@@ -111,3 +111,36 @@ const (
 	// payload was discarded.
 	ReasonDownlinkAbandoned = "downlink_abandoned"
 )
+
+// Reasons recorded before a frame can be attributed to a device: the server
+// could not classify the frame itself, so no device-level reason above applies.
+//
+// These are deliberately unexported. The MCP vocabulary's drift check reads the
+// exported Reason* constants in this file and demands an explanation for each;
+// exporting one of these before that vocabulary explains it would break the
+// guard. They live here anyway so this file stays the complete vocabulary of
+// the reason column. When the MCP vocabulary catches up with one, promote it
+// into the exported blocks above and keep the value.
+const (
+	// reasonUnsupportedRegion: the gateway reported a band this server does
+	// not implement, so nothing in the frame can be interpreted.
+	reasonUnsupportedRegion = "unsupported_region"
+	// reasonMalformedFrame: the bytes do not parse as a frame of the MType
+	// their MHDR claims — truncated, or not a LoRaWAN frame at all.
+	reasonMalformedFrame = "malformed_frame"
+	// reasonNotAnUplink: the gateway delivered a downlink-direction frame on
+	// an uplink, which means something between the radio and this server is
+	// miswired.
+	reasonNotAnUplink = "not_an_uplink"
+	// reasonUnsupportedMType: the frame parsed, but its MType is one this
+	// server does not handle yet.
+	reasonUnsupportedMType = "unsupported_mtype"
+	// reasonJoinEUIMismatch: a join-request named a provisioned device that
+	// belongs to a different JoinEUI; a device stored with the zero JoinEUI
+	// matches any.
+	reasonJoinEUIMismatch = "join_eui_mismatch"
+	// reasonMalformedMACCommands: the frame's MAC payload does not decode —
+	// a command whose length does not match its CID — so the frame was
+	// dropped rather than the commands guessed at.
+	reasonMalformedMACCommands = "malformed_mac_commands"
+)

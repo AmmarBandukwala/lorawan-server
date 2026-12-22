@@ -23,7 +23,6 @@ type diagnoseIn struct {
 // tools.
 type (
 	diagDevice struct {
-		DevEUI     string `json:"dev_eui"`
 		Name       string `json:"name"`
 		Group      string `json:"group"`
 		Enabled    bool   `json:"enabled"`

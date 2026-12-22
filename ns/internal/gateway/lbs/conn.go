@@ -6,7 +6,6 @@ import (
 	"io"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/gorilla/websocket"
 )
@@ -240,17 +239,4 @@ func (sess *session) noteXTime(x xtime) {
 			"gateway", sess.eui,
 			"old_session", previous.session(), "new_session", x.session())
 	}
-}
-
-// online reports whether a gateway has been heard from recently, for the status
-// endpoint and the dashboard.
-func (s *Server) online(id eui, now time.Time) bool {
-	s.mu.RLock()
-	sess, ok := s.sessions[id]
-	s.mu.RUnlock()
-	if !ok {
-		return false
-	}
-	seen, ok := sess.lastSeen.Load().(time.Time)
-	return ok && now.Sub(seen) <= s.cfg.GatewayTimeout
 }

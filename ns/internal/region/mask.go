@@ -157,7 +157,7 @@ func (b *base) applyBlockMask(out ChannelMask, chMask uint16, chMaskCntl byte) (
 	return out, nil
 }
 
-// applyRFRegionMask implements the EU868/AS923 reading of ChMaskCntl.
+// applyRFRegionMask implements the EU868 reading of ChMaskCntl.
 func (b *base) applyRFRegionMask(out ChannelMask, chMask uint16, chMaskCntl byte) (ChannelMask, error) {
 	switch chMaskCntl {
 	case 0b000:

@@ -319,13 +319,9 @@ func NewRegion(t *testing.T, regionName string, mutate func(*engine.Config)) *En
 	})
 }
 
-// Region is the band this environment transmits on.
-func (env *Env) Region() string { return env.regionName }
-
-// UplinkFrequency and UplinkDataRate report where this environment places
-// frames, for assertions about the RX1 the engine should derive from them.
+// UplinkFrequency reports where this environment places frames, for assertions
+// about the RX1 the engine should derive from them.
 func (env *Env) UplinkFrequency() uint32 { return env.uplinkFreqHz }
-func (env *Env) UplinkDataRate() int     { return env.uplinkDR }
 
 // frame builds a gateway uplink on this environment's band.
 func (env *Env) frame(wire []byte, window gateway.RxWindow) gateway.UplinkFrame {

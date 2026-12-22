@@ -41,7 +41,7 @@ type patchDeviceIn struct {
 }
 
 func addPatchDevice(s *mcp.Server, d *Deps) string {
-	const name = "patch_device"
+	const name = toolPatchDevice
 	mcp.AddTool(s, &mcp.Tool{
 		Name:  name,
 		Title: "Change a device's configuration",

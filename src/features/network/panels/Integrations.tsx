@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ArrowLeftRight, CircleCheck, CircleOff, Plus, ShieldAlert, Trash2, TriangleAlert, X } from 'lucide-react'
 import {
   brokerURLProblem,
@@ -12,6 +12,7 @@ import {
   webhookURLProblem,
 } from '../control/integrations'
 import { failureMessage } from '../control/http'
+import { useReloadableList } from '../hooks/useReloadableList'
 import type { Integration, IntegrationInput, IntegrationKind, IntegrationProbe } from '../control/types'
 
 /**
@@ -35,29 +36,9 @@ import type { Integration, IntegrationInput, IntegrationKind, IntegrationProbe }
  *   unable to account for traffic the operator can see arriving.
  */
 export function Integrations() {
-  const [integrations, setIntegrations] = useState<Integration[]>([])
-  const [loadError, setLoadError] = useState('')
-  const [loaded, setLoaded] = useState(false)
+  const { items: integrations, loadError, loaded, load } = useReloadableList(
+    fetchIntegrations, 'Integrations are unavailable.')
   const [editing, setEditing] = useState<{ id: string; isNew: boolean } | null>(null)
-
-  const load = useCallback(async () => {
-    try {
-      setIntegrations(await fetchIntegrations())
-      setLoadError('')
-    } catch (error) {
-      // 503 means this console has no network server that can store destinations.
-      // Saying so beats an empty list that implies nobody has configured one.
-      setIntegrations([])
-      setLoadError(failureMessage(error, 'Integrations are unavailable.'))
-    } finally {
-      setLoaded(true)
-    }
-  }, [])
-
-  useEffect(() => {
-    const first = setTimeout(() => void load(), 0)
-    return () => clearTimeout(first)
-  }, [load])
 
   function close() {
     setEditing(null)

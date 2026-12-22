@@ -46,15 +46,3 @@ func CopyOf(wire []byte, gatewayEUI lorawan.EUI64, snr, rssi float64, token byte
 	f.UplinkID = [8]byte{token, token, token, token, token, token, token, token}
 	return f
 }
-
-// CopyOf is the environment's band version of the package CopyOf: a second
-// gateway's reception of the same frame, placed on the channel this environment
-// transmits on.
-func (env *Env) CopyOf(wire []byte, gatewayEUI lorawan.EUI64, snr, rssi float64, token byte) gateway.UplinkFrame {
-	f := env.frame(wire, gateway.RxWindow1)
-	f.GatewayID = gatewayEUI
-	f.SNR = snr
-	f.RSSI = rssi
-	f.UplinkID = [8]byte{token, token, token, token, token, token, token, token}
-	return f
-}

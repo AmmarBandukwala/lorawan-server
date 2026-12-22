@@ -32,18 +32,12 @@ export const requestDeviceStatus = (devEUI: string) =>
   request<{ dev_eui: string; scheduled: boolean }>('POST', `/devices/${devEUI}/devstatus`, {})
 
 /**
- * What an operator can change about a device once it is on the network.
+ * Whether a hex string is something the network will accept.
  *
- * Every field is optional and omitted rather than sent as null, because the
- * network server distinguishes "not mentioned" from "set to false". A form that
- * sent every field on every save would silently re-enable ADR on a device whose
- * name was the only thing edited.
- *
- * Credentials are not among them. The network server never returns keys, so a
- * console could not resupply them; editing works precisely because it does not
- * ask for what it cannot have.
+ * Checked here so the Send button explains itself instead of firing a request
+ * that comes back with a code the operator has to decode. The server enforces
+ * the same rules; this only moves the feedback earlier.
  */
-
 export function validatePayload(hex: string, maxBytes = 51): string {
   const cleaned = hex.replace(/\s+/g, '')
   if (cleaned === '') return 'Enter a payload to send.'
@@ -52,17 +46,3 @@ export function validatePayload(hex: string, maxBytes = 51): string {
   if (cleaned.length / 2 > maxBytes) return `At most ${maxBytes} bytes per downlink.`
   return ''
 }
-
-/**
- * Device models: what a kind of sensor is, and how its bytes are read.
- *
- * A model is the unit that carries a vendor's payload formatter, so this is the
- * part of the console an operator touches when integrating a new sensor type —
- * paste the vendor's JavaScript, test it against a frame from the datasheet,
- * save it, then point devices at it.
- *
- * The formatter is returned on reads. It is not a secret (it came from a vendor's
- * datasheet) and an operator who cannot see what a fleet is running cannot audit
- * it. The list omits scripts, because a fleet's worth of them is hundreds of
- * kilobytes and a picker only needs names.
- */

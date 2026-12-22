@@ -195,21 +195,6 @@ export type NetworkStatus = {
   }
 }
 
-/**
- * What the payload-formatter panel should say.
- *
- * The distinction it draws is the one an operator cannot infer from the numbers
- * alone: a formatter that will not compile means every frame from every device on
- * that model is stored as raw bytes while the devices themselves look perfectly
- * healthy, whereas a frame the formatter refused is one bad frame on a formatter
- * that is otherwise working. The first is a fleet-wide configuration fault, the
- * second is normal noise, and rendering them identically would send someone to
- * check the radios.
- *
- * Returns null when the server reports no decoder at all, so the panel renders
- * nothing instead of a wall of zeros that reads like a healthy fleet.
- */
-
 export type RegionList = {
   regions: string[]
   source: 'network-server' | 'fallback'
@@ -218,6 +203,18 @@ export type RegionList = {
   configured: string
 }
 
+/**
+ * What an operator can change about a device once it is on the network.
+ *
+ * Every field is optional and omitted rather than sent as null, because the
+ * network server distinguishes "not mentioned" from "set to false". A form that
+ * sent every field on every save would silently re-enable ADR on a device whose
+ * name was the only thing edited.
+ *
+ * Credentials are not among them. The network server never returns keys, so a
+ * console could not resupply them; editing works precisely because it does not
+ * ask for what it cannot have.
+ */
 export interface DeviceEdit {
   name?: string
   group?: string
@@ -285,14 +282,6 @@ export interface ProvisionedDevice {
   model_id?: string
 }
 
-/**
- * Reads one device's settings.
- *
- * Needed before an edit rather than at save time so the form can show what is
- * actually stored. A form that assumed defaults would write those assumptions
- * over settings nobody reviewed.
- */
-
 /** The form values an edit panel holds. */
 export interface DeviceForm {
   name: string
@@ -319,20 +308,6 @@ export interface DeviceForm {
    */
   modelId: string
 }
-
-/**
- * Attribute rows as the map that gets stored, or a message when they cannot be
- * one.
- *
- * Keys are lower-cased and trimmed here, matching the network server, so what the
- * operator sees in the form is what comes back after a save. Leaving the
- * normalisation to the server would make a saved device appear to have acquired
- * different tags than the ones that were typed.
- *
- * Two rows that normalise to the same key are refused rather than collapsed:
- * "Line" and "line " describing different things is a question only the operator
- * can answer.
- */
 
 export interface DeviceModel {
   model_id: string
@@ -363,6 +338,14 @@ export type ModelDeletion = {
   note?: string
 }
 
+/**
+ * One stored uplink with whatever the formatter made of it.
+ *
+ * `decoded` is the formatter's own object, passed through untouched so a reading
+ * of 41.2 does not become 41.200000000000005 on the way to the screen. Key order
+ * is not preserved — the database stores it as JSONB — so a comparison against a
+ * vendor tool should compare values, not bytes.
+ */
 export type UplinkRow = {
   uplink_id: number
   received_at: string

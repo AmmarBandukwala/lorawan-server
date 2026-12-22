@@ -10,6 +10,20 @@
 import type { NetworkStatus, RegionList } from './types'
 import { request } from './http'
 
+/**
+ * What the payload-formatter panel should say.
+ *
+ * The distinction it draws is the one an operator cannot infer from the numbers
+ * alone: a formatter that will not compile means every frame from every device on
+ * that model is stored as raw bytes while the devices themselves look perfectly
+ * healthy, whereas a frame the formatter refused is one bad frame on a formatter
+ * that is otherwise working. The first is a fleet-wide configuration fault, the
+ * second is normal noise, and rendering them identically would send someone to
+ * check the radios.
+ *
+ * Returns null when the server reports no decoder at all, so the panel renders
+ * nothing instead of a wall of zeros that reads like a healthy fleet.
+ */
 export function decodeHealth(decoding: NetworkStatus['decoding']): {
   enabled: boolean
   framesDecoded: number
@@ -127,28 +141,19 @@ export const fetchStatus = () => request<NetworkStatus>('GET', '/status')
  * server could not be asked and the console is showing its own guess. An
  * operator choosing a regulatory band deserves to know which of those happened.
  */
-
 export const fetchRegions = () => request<RegionList>('GET', '/regions')
 
 /**
- * Queues a downlink.
+ * Battery as an operator reads it.
  *
- * Resolving means queued, not transmitted: a class-A device listens for two
- * seconds after it speaks and then goes quiet, so the frame leaves in whatever
- * window it opens next. The UI must not claim otherwise.
+ * The LoRaWAN field is 0..255 with 255 reserved for "cannot measure", which is
+ * not a full charge, and an absent value means the device has never been asked.
+ * Collapsing those three into one number would report a device that cannot
+ * measure its cell as fully charged.
  */
-
 export function batteryPercent(battery: number | undefined): string {
   if (battery === undefined) return 'Not reported'
   if (battery === 255) return 'Not measurable'
   if (battery === 0) return 'Exhausted'
   return `${Math.round((battery / 255) * 100)}%`
 }
-
-/**
- * Whether a hex string is something the network will accept.
- *
- * Checked here so the Send button explains itself instead of firing a request
- * that comes back with a code the operator has to decode. The server enforces
- * the same rules; this only moves the feedback earlier.
- */

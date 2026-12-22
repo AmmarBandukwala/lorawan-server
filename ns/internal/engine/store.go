@@ -214,8 +214,9 @@ type Session struct {
 	FCntUp uint32
 	// FCntDown is the last used downlink counter; 0 means none sent yet.
 	FCntDown uint32
-	// AFCntDown is the uplink counter that carried FCtrl.ACK, i.e. the
-	// downlink counter the device acknowledged.
+	// AFCntDown is the uplink counter of the frame that carried FCtrl.ACK —
+	// it records when a device acknowledged, not which downlink it
+	// acknowledged.
 	AFCntDown uint32
 
 	// MAC / RF state.
@@ -295,7 +296,9 @@ type Session struct {
 	PendingRX1Delay  *RX1DelayRequest
 	PendingChannel   *ChannelRequest
 
-	// Radio restrictions in force, applied from the answers above.
+	// Radio restrictions the device has accepted, recorded from the answers
+	// above. They are persisted and reported; transmission planning still
+	// enforces only the band's own limits, not these per-device caps.
 	// DutyCycle 0 means "no restriction beyond the band's own".
 	DutyCycle        float64
 	MaxEIRPIndex     int
@@ -351,8 +354,9 @@ type UplinkRecord struct {
 	Confirmed      bool
 	Retransmission bool
 
-	// ACK is FCtrl.ACK of this frame: the device confirming the downlink whose
-	// counter is stored in AFCntDown. Integrations report it so a consumer can
+	// ACK is FCtrl.ACK of this frame: the device confirming a pending
+	// downlink; the session's AFCntDown records the uplink counter of the
+	// frame that carried the bit. Integrations report it so a consumer can
 	// learn that a confirmed downlink landed without polling the session.
 	ACK bool
 
@@ -504,7 +508,8 @@ type ModelRepo interface {
 	DeleteModel(ctx context.Context, modelID string) error
 }
 
-// Store bundles the three persistence ports.
+// Store bundles the persistence ports: the three required ones first, then
+// the optional ones.
 type Store struct {
 	Devices  DeviceRepo
 	Sessions SessionRepo

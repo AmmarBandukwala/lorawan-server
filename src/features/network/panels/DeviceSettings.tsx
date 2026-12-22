@@ -5,6 +5,7 @@ import { fetchModels } from '../control/models'
 import type { AttributeRow, DeviceEdit, DeviceModel, ProvisionedDevice } from '../control/types'
 import type { Device } from '../types'
 import { failureMessage } from '../control/http'
+import { NAME_MAX_LENGTH, GROUP_MAX_LENGTH, ATTRIBUTE_KEY_MAX_LENGTH, ATTRIBUTE_VALUE_MAX_LENGTH } from '../constants'
 
 /**
  * The settings an operator can change on a device that is already provisioned.
@@ -190,11 +191,11 @@ export function DeviceSettings({ device, onChanged, onDeleted }: {
       <div className="console-settings-grid">
         <label>
           Name
-          <input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} />
+          <input value={name} onChange={(event) => setName(event.target.value)} maxLength={NAME_MAX_LENGTH} />
         </label>
         <label>
           Group
-          <input value={group} onChange={(event) => setGroup(event.target.value)} maxLength={60}
+          <input value={group} onChange={(event) => setGroup(event.target.value)} maxLength={GROUP_MAX_LENGTH}
             placeholder="Unassigned" />
         </label>
         <label>
@@ -270,14 +271,14 @@ export function DeviceSettings({ device, onChanged, onDeleted }: {
                 value={row.key}
                 placeholder="key, e.g. line"
                 aria-label={`Attribute ${index + 1} key`}
-                maxLength={40}
+                maxLength={ATTRIBUTE_KEY_MAX_LENGTH}
                 onChange={(event) => setAttributes(attributes.map((r, i) => (i === index ? { ...r, key: event.target.value } : r)))}
               />
               <input
                 value={row.value}
                 placeholder="value, e.g. cold store 3"
                 aria-label={`Attribute ${index + 1} value`}
-                maxLength={200}
+                maxLength={ATTRIBUTE_VALUE_MAX_LENGTH}
                 onChange={(event) => setAttributes(attributes.map((r, i) => (i === index ? { ...r, value: event.target.value } : r)))}
               />
               <button

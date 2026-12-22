@@ -1,18 +1,24 @@
 /**
- * Device models: the payload codecs that turn bytes into readable values.
+ * Device models: what a kind of sensor is, and how its bytes are read.
+ *
+ * A model is the unit that carries a vendor's payload formatter, so this is the
+ * part of the console an operator touches when integrating a new sensor type —
+ * paste the vendor's JavaScript, test it against a frame from the datasheet,
+ * save it, then point devices at it.
+ *
+ * The formatter is returned on reads. It is not a secret (it came from a vendor's
+ * datasheet) and an operator who cannot see what a fleet is running cannot audit
+ * it. The list omits scripts, because a fleet's worth of them is hundreds of
+ * kilobytes and a picker only needs names.
  */
 
 import type { DeviceModel, ModelDeletion, ModelInput } from './types'
+import { SLUG_ID_PATTERN, SLUG_ID_RULE_MESSAGE } from '../constants'
 import { request } from './http'
-
-/** The slug rule the server enforces, mirrored here for a local message. */
-export const MODEL_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{1,63}$/
 
 export function modelIdProblem(id: string): string {
   if (id === '') return 'Give the model an id, for example "cold-chain-probe-v2".'
-  if (!MODEL_ID_PATTERN.test(id)) {
-    return 'An id is 2 to 64 characters of lower-case letters, digits, "-" or "_", starting with a letter or digit.'
-  }
+  if (!SLUG_ID_PATTERN.test(id)) return SLUG_ID_RULE_MESSAGE
   return ''
 }
 
@@ -78,12 +84,3 @@ export const testModelDecode = (
     dev_eui: input.devEUI,
     script: input.script,
   })
-
-/**
- * One stored uplink with whatever the formatter made of it.
- *
- * `decoded` is the formatter's own object, passed through untouched so a reading
- * of 41.2 does not become 41.200000000000005 on the way to the screen. Key order
- * is not preserved — the database stores it as JSONB — so a comparison against a
- * vendor tool should compare values, not bytes.
- */

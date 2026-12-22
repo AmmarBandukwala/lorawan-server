@@ -8,16 +8,12 @@
  */
 
 import type { Integration, IntegrationInput, IntegrationProbe } from './types'
+import { SLUG_ID_PATTERN, SLUG_ID_RULE_MESSAGE } from '../constants'
 import { CommandRejected, request } from './http'
-
-/** The id rule the server enforces, mirrored here for a local message. */
-export const INTEGRATION_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{1,63}$/
 
 export function integrationIdProblem(id: string): string {
   if (id === '') return 'Give the destination an id, for example "cloud-mq".'
-  if (!INTEGRATION_ID_PATTERN.test(id)) {
-    return 'An id is 2 to 64 characters of lower-case letters, digits, "-" or "_", starting with a letter or digit.'
-  }
+  if (!SLUG_ID_PATTERN.test(id)) return SLUG_ID_RULE_MESSAGE
   return ''
 }
 

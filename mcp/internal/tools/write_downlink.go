@@ -31,7 +31,7 @@ type enqueueDownlinkIn struct {
 }
 
 func addEnqueueDownlink(s *mcp.Server, d *Deps) string {
-	const name = "enqueue_downlink"
+	const name = toolEnqueueDownlink
 	mcp.AddTool(s, &mcp.Tool{
 		Name:  name,
 		Title: "Queue a downlink",

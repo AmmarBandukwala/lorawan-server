@@ -207,6 +207,16 @@ var writeAdders = []adder{
 	addEnqueueDownlink, addCancelDownlink, addRequestDeviceStatus, addPatchDevice,
 }
 
+// The write tool names, named here because WriteTools must report exactly the
+// strings the adders register; a second copy of each literal is a drift risk with
+// no compiler to notice it.
+const (
+	toolEnqueueDownlink     = "enqueue_downlink"
+	toolCancelDownlink      = "cancel_downlink"
+	toolRequestDeviceStatus = "request_device_status"
+	toolPatchDevice         = "patch_device"
+)
+
 // Register adds the profile's tools and returns their names in registration order.
 //
 // A profile can only add tools, never remove one from a lower tier: operate is read
@@ -238,7 +248,7 @@ func Register(s *mcp.Server, d *Deps, profile Profile) ([]string, error) {
 func WriteTools(profile Profile) []string {
 	if profile == ProfileOperate {
 		return []string{
-			"enqueue_downlink", "cancel_downlink", "request_device_status", "patch_device",
+			toolEnqueueDownlink, toolCancelDownlink, toolRequestDeviceStatus, toolPatchDevice,
 		}
 	}
 	return nil
@@ -254,13 +264,12 @@ func ptr[T any](v T) *T { return &v }
 // not to an open set of external entities. The other two are the defaults, and
 // stating them is cheaper than leaving a reader to guess what was meant.
 func readOnly(title string) *mcp.ToolAnnotations {
-	closed, no := false, false
 	return &mcp.ToolAnnotations{
 		Title:           title,
 		ReadOnlyHint:    true,
 		IdempotentHint:  true,
-		DestructiveHint: &no,
-		OpenWorldHint:   &closed,
+		DestructiveHint: ptr(false),
+		OpenWorldHint:   ptr(false),
 	}
 }
 
@@ -284,7 +293,7 @@ func (d *Deps) read(tool, devEUI string, raw json.RawMessage, err error) (*mcp.C
 	if err != nil {
 		return nil, nil, err
 	}
-	d.Audit.Read(audit.Entry{Tool: tool, DevEUI: devEUI, Outcome: "ok"})
+	d.Audit.Read(audit.Entry{Tool: tool, DevEUI: devEUI, Outcome: outcomeOK})
 	return text(string(redact.Body(raw))), nil, nil
 }
 
@@ -293,7 +302,7 @@ func (d *Deps) cappedRead(tool string, raw json.RawMessage, err error) (*mcp.Cal
 	if err != nil {
 		return nil, nil, err
 	}
-	d.Audit.Read(audit.Entry{Tool: tool, Outcome: "ok"})
+	d.Audit.Read(audit.Entry{Tool: tool, Outcome: outcomeOK})
 	return text(string(redact.CapList(redact.Body(raw), redact.MaxListItems))), nil, nil
 }
 

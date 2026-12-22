@@ -478,7 +478,7 @@ func TestMACStateRoundTrip(t *testing.T) {
 		KeyEpoch: 1,
 		NbTrans:  1,
 	}
-	plain.DevAddr = mustDevAddrTB(t, fmt.Sprintf("0B%06X", suffix))
+	plain.DevAddr = mustDevAddr(t, fmt.Sprintf("0B%06X", suffix))
 	if err := store.SaveSession(ctx, plain); err != nil {
 		t.Fatalf("SaveSession (plain): %v", err)
 	}
@@ -492,7 +492,7 @@ func TestMACStateRoundTrip(t *testing.T) {
 	}
 }
 
-func mustDevAddrTB(t *testing.T, s string) lorawan.DevAddr {
+func mustDevAddr(t *testing.T, s string) lorawan.DevAddr {
 	t.Helper()
 	v, err := lorawan.ParseDevAddr(s)
 	if err != nil {

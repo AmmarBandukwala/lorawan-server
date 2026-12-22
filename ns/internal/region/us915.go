@@ -14,13 +14,13 @@ type us915 struct{ base }
 // from every other band in this package and from the generic block reading for
 // two of its values (RP002 5.5.2.2 for US915):
 //
-//	0b000..0b101  address 16 of the 64 125 kHz channels
+//	0b000..0b011  address 16 of the 64 125 kHz channels
 //	0b110         enable all 64 125 kHz channels; ChMask bits 0..7 address the
 //	              eight 500 kHz channels (64..71)
 //	0b111         disable all 64 125 kHz channels; bits 0..7 again address the
 //	              500 kHz channels
 //
-// Translating 0b110/0b111 as a block selector would address channels 96..111,
+// Translating 0b110/0b111 as a block selector would address channels 96..127,
 // which do not exist, and silently leave a device with no enabled uplink
 // channel — the classic "joins fine, never heard again" US915 bug.
 func (r *us915) ApplyChannelMask(current ChannelMask, chMask uint16, chMaskCntl byte) (ChannelMask, error) {

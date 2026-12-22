@@ -55,13 +55,6 @@ func New(t *testing.T, serverAddr string) *Forwarder {
 // is fixed rather than random.
 const GatewayEUI = "aa55555555555555"
 
-// EUI is the gateway identifier sent in every header.
-func (f *Forwarder) EUI() lorawan.EUI64 { return f.eui }
-
-// Addr is this forwarder's socket address, which is what the server records as
-// the gateway's location and sends downlinks to.
-func (f *Forwarder) Addr() string { return f.conn.LocalAddr().String() }
-
 // Send writes one gateway-originated packet and returns its sequence number,
 // which the server is expected to echo in the acknowledgement.
 func (f *Forwarder) Send(typ semtech.PacketType, body string) uint16 {
@@ -86,20 +79,6 @@ func (f *Forwarder) Register() {
 	f.Send(semtech.PullData, "")
 	if h, _ := f.Read(); h.Type != semtech.PullAck {
 		f.t.Fatalf("Register: expected PULL_ACK, got %s", h.Type)
-	}
-}
-
-// PushUplink sends a PUSH_DATA carrying an rxpk/stat body.
-func (f *Forwarder) PushUplink(body string) {
-	f.t.Helper()
-
-	seq := f.Send(semtech.PushData, body)
-	h, _ := f.Read()
-	// A forwarder resends the whole batch when PUSH_ACK is missing, so the
-	// acknowledgement is part of the contract, not a detail.
-	if h.Type != semtech.PushAck || h.Sequence != seq {
-		f.t.Fatalf("PushUplink: expected PUSH_ACK with sequence %d, got %s %d",
-			seq, h.Type, h.Sequence)
 	}
 }
 

@@ -3,8 +3,6 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -15,10 +13,6 @@ import (
 	"github.com/fieldnode/lorawan-server/ns/internal/integration"
 	"github.com/fieldnode/lorawan-server/ns/internal/lorawan"
 )
-
-func quietStatusLog() *slog.Logger {
-	return slog.New(slog.NewTextHandler(io.Discard, nil))
-}
 
 // statusDecodeView mirrors only the part of /status this test cares about, so a
 // rename anywhere else in the payload does not read as a failure here.
@@ -68,19 +62,19 @@ func TestStatusNamesTheModelThatCannotDecode(t *testing.T) {
 	}
 
 	eng, err := engine.New(engine.DefaultConfig(), store.Store(), &gateway.Lazy{},
-		engine.WithLogger(quietStatusLog()))
+		engine.WithLogger(quietLog()))
 	if err != nil {
 		t.Fatalf("engine.New: %v", err)
 	}
 
 	dispatcher := integration.New(store, nil, integration.Config{
-		Logger: quietStatusLog(),
+		Logger: quietLog(),
 	})
 	defer dispatcher.Close()
 	dispatcher.EnableDecoding(integration.NewPayloadDecoder(store,
-		integration.DecoderConfig{Logger: quietStatusLog()}), nil)
+		integration.DecoderConfig{Logger: quietLog()}), nil)
 
-	srv := newStatusServer("127.0.0.1:0", quietStatusLog(), gateway.NewRouter(),
+	srv := newStatusServer("127.0.0.1:0", quietLog(), gateway.NewRouter(),
 		eng, dispatcher, nil)
 
 	// One frame is what it takes: the registry only learns a model is broken by
@@ -111,8 +105,15 @@ func TestStatusNamesTheModelThatCannotDecode(t *testing.T) {
 	var got statusDecodeView
 	for time.Now().Before(deadline) {
 		got = read()
+		// Wait for both counters, not just the broken mark. The worker marks
+		// the model broken inside the registry and bumps the frame counter
+		// after Decode returns, and the status handler reads the counters
+		// before the registry, so a snapshot taken in between shows
+		// broken_formatters without the frames_failed behind it. Breaking on
+		// the mark alone reads that in-between snapshot and fails.
 		if got.Integrations != nil && got.Integrations.Decoding != nil &&
-			got.Integrations.Decoding.Broken > 0 {
+			got.Integrations.Decoding.Broken > 0 &&
+			got.Integrations.Decoding.FramesFailed > 0 {
 			break
 		}
 		time.Sleep(10 * time.Millisecond)
@@ -148,11 +149,11 @@ func TestStatusNamesTheModelThatCannotDecode(t *testing.T) {
 func TestStatusOmitsDecodingWithoutADecoder(t *testing.T) {
 	store := engine.NewMemStore()
 	eng, err := engine.New(engine.DefaultConfig(), store.Store(), &gateway.Lazy{},
-		engine.WithLogger(quietStatusLog()))
+		engine.WithLogger(quietLog()))
 	if err != nil {
 		t.Fatalf("engine.New: %v", err)
 	}
-	srv := newStatusServer("127.0.0.1:0", quietStatusLog(), gateway.NewRouter(), eng, nil, nil)
+	srv := newStatusServer("127.0.0.1:0", quietLog(), gateway.NewRouter(), eng, nil, nil)
 
 	rec := httptest.NewRecorder()
 	srv.handleStatus(rec, httptest.NewRequest(http.MethodGet, "/status", nil))

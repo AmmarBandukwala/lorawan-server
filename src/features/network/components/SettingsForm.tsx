@@ -3,6 +3,7 @@ import {
   Check,
 } from 'lucide-react'
 import type { FacilitySettings } from '../types'
+import { NAME_MAX_LENGTH, OPERATOR_ROLE_MAX_LENGTH } from '../constants'
 
 /**
  * The facility profile form.
@@ -35,7 +36,7 @@ export function SettingsForm({
 
       <form className="settings-form" onSubmit={onSubmit}>
         <label>Facility name
-          <input required maxLength={120} value={draft.facilityName}
+          <input required maxLength={NAME_MAX_LENGTH} value={draft.facilityName}
             onChange={(event) => setDraft({ ...draft, facilityName: event.target.value })} />
         </label>
 
@@ -51,12 +52,12 @@ export function SettingsForm({
         </label>
 
         <label>Operator display name
-          <input required maxLength={120} value={draft.operatorName}
+          <input required maxLength={NAME_MAX_LENGTH} value={draft.operatorName}
             onChange={(event) => setDraft({ ...draft, operatorName: event.target.value })} />
         </label>
 
         <label>Operator role
-          <input required maxLength={80} value={draft.operatorRole}
+          <input required maxLength={OPERATOR_ROLE_MAX_LENGTH} value={draft.operatorRole}
             onChange={(event) => setDraft({ ...draft, operatorRole: event.target.value })} />
         </label>
 

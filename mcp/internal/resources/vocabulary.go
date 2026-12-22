@@ -85,7 +85,6 @@ func deviceResource(ns *nsclient.Client) mcp.ResourceHandler {
 	}
 }
 
-// sessionResource reads one device's session.
 func sessionResource(ns *nsclient.Client) mcp.ResourceHandler {
 	return func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 		uri := requestURI(req)

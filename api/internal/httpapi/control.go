@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"io"
 	"log/slog"
 	"net/http"
 	"regexp"
@@ -100,17 +99,8 @@ func (s *Server) enqueueDownlink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, MaxRequestBytes)
 	var input enqueueDownlinkRequest
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&input); err != nil {
-		writeError(w, http.StatusBadRequest, ErrInvalidJSON)
-		return
-	}
-	var trailing any
-	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		writeError(w, http.StatusBadRequest, ErrInvalidJSON)
+	if !decodeJSONBody(w, r, MaxRequestBytes, &input) {
 		return
 	}
 
@@ -142,8 +132,7 @@ func (s *Server) enqueueDownlink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if s.controller == nil {
-		writeError(w, http.StatusServiceUnavailable, ErrControllerNotConfigured)
+	if !s.requireController(w) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), controlTimeout)
@@ -164,8 +153,7 @@ func (s *Server) cancelDownlink(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if s.controller == nil {
-		writeError(w, http.StatusServiceUnavailable, ErrControllerNotConfigured)
+	if !s.requireController(w) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), controlTimeout)
@@ -189,8 +177,7 @@ func (s *Server) requestDeviceStatus(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if s.controller == nil {
-		writeError(w, http.StatusServiceUnavailable, ErrControllerNotConfigured)
+	if !s.requireController(w) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), controlTimeout)
@@ -215,8 +202,7 @@ func (s *Server) getSession(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if s.controller == nil {
-		writeError(w, http.StatusServiceUnavailable, ErrControllerNotConfigured)
+	if !s.requireController(w) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), controlTimeout)
@@ -237,8 +223,7 @@ func (s *Server) getSession(w http.ResponseWriter, r *http.Request) {
 // PULL_DATA, and the drop counters are in memory. Reading ns_gateways would
 // produce a confident answer to a different question.
 func (s *Server) getStatus(w http.ResponseWriter, r *http.Request) {
-	if s.controller == nil {
-		writeError(w, http.StatusServiceUnavailable, ErrControllerNotConfigured)
+	if !s.requireController(w) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), controlTimeout)
@@ -263,8 +248,7 @@ func (s *Server) getDevice(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if s.controller == nil {
-		writeError(w, http.StatusServiceUnavailable, ErrControllerNotConfigured)
+	if !s.requireController(w) {
 		return
 	}
 
@@ -376,22 +360,12 @@ func (s *Server) updateDevice(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if s.controller == nil {
-		writeError(w, http.StatusServiceUnavailable, ErrControllerNotConfigured)
+	if !s.requireController(w) {
 		return
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, MaxRequestBytes)
 	var input editDeviceRequest
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&input); err != nil {
-		writeError(w, http.StatusBadRequest, ErrInvalidJSON)
-		return
-	}
-	var trailing any
-	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		writeError(w, http.StatusBadRequest, ErrInvalidJSON)
+	if !decodeJSONBody(w, r, MaxRequestBytes, &input) {
 		return
 	}
 
@@ -490,8 +464,7 @@ func (s *Server) deleteDevice(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if s.controller == nil {
-		writeError(w, http.StatusServiceUnavailable, ErrControllerNotConfigured)
+	if !s.requireController(w) {
 		return
 	}
 

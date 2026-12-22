@@ -74,103 +74,11 @@ func (s *SharedSeen) ClaimFrame(_ context.Context, key string, window time.Durat
 	return true, nil
 }
 
-// Claims is how many distinct frames the book holds, for a test that wants to
-// assert the book was actually consulted rather than bypassed.
 // Claims reports how many frames are held, for assertions about the book itself.
 func (s *SharedSeen) Claims() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return len(s.seen)
-}
-
-// SharedLedger is an in-memory stand-in for ns_airtime, so the durability of the
-// duty-cycle books can be tested without a database.
-//
-// It stores what it was given rather than mirroring the engine's own structure:
-// SaveAirtime replaces the whole window, exactly as the Postgres flush does, so a
-// test that writes the ledger and hands the same object to a second engine
-// reproduces a restart rather than approximating one.
-//
-// Ageing is judged by the engine's clock, which WithClock wires up. Judging it by
-// the wall clock instead compares a fake-clock booking against real time, and the
-// test passes only while the fake timestamp happens to sit within a window of
-// now — deterministic-looking, and wrong on a Monday.
-type SharedLedger struct {
-	mu      sync.Mutex
-	now     func() time.Time
-	records []engine.AirtimeRecord
-	flushes int
-}
-
-// NewSharedLedger returns an empty ledger.
-func NewSharedLedger() *SharedLedger { return &SharedLedger{now: time.Now} }
-
-// WithClock points the ledger at an environment's clock so its idea of "inside
-// the window" matches the engine's.
-func (l *SharedLedger) WithClock(c *Clock) *SharedLedger {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if c != nil {
-		l.now = c.Now
-	}
-	return l
-}
-
-// SaveAirtime replaces the window with what was handed over.
-func (l *SharedLedger) SaveAirtime(_ context.Context, records []engine.AirtimeRecord,
-	window time.Duration) error {
-
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.flushes++
-
-	cutoff := l.now().Add(-window)
-	l.records = l.records[:0]
-	for _, r := range records {
-		if r.Start.Before(cutoff) {
-			continue
-		}
-		l.records = append(l.records, r)
-	}
-	return nil
-}
-
-// LoadAirtime returns the bookings still inside the window.
-func (l *SharedLedger) LoadAirtime(_ context.Context, window time.Duration) ([]engine.AirtimeRecord, error) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	cutoff := l.now().Add(-window)
-	var out []engine.AirtimeRecord
-	for _, r := range l.records {
-		if r.Start.Before(cutoff) {
-			continue
-		}
-		out = append(out, r)
-	}
-	return out, nil
-}
-
-// Flushes counts writes, so a test can assert the engine actually persisted
-// rather than merely being able to.
-func (l *SharedLedger) Flushes() int {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.flushes
-}
-
-// Booked is the airtime recorded for one gateway and sub-band.
-func (l *SharedLedger) Booked(gateway lorawan.EUI64, minHz uint32) time.Duration {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	var total time.Duration
-	for _, r := range l.records {
-		if r.Gateway == gateway && r.MinHz == minHz {
-			total += r.Airtime
-		}
-	}
-	return total
 }
 
 // --- parsers that fail the test instead of returning an error -----------------

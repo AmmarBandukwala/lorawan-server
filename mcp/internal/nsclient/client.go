@@ -106,12 +106,6 @@ func WithStatusURL(raw string) Option {
 	}
 }
 
-// WithHTTPClient replaces the transport, so a test can point a client at an
-// httptest server.
-func WithHTTPClient(h *http.Client) Option {
-	return func(c *Client) { c.http = h }
-}
-
 // New builds a client. A bad URL is rejected here rather than on the first tool
 // call, when the cause is much harder to see.
 func New(apiURL, token string, opts ...Option) (*Client, error) {

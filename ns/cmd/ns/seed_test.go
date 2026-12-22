@@ -2,18 +2,12 @@ package main
 
 import (
 	"context"
-	"io"
-	"log/slog"
 	"strings"
 	"testing"
 
 	"github.com/fieldnode/lorawan-server/ns/internal/engine"
 	"github.com/fieldnode/lorawan-server/ns/internal/lorawan"
 )
-
-func discardLogger() *slog.Logger {
-	return slog.New(slog.NewTextHandler(io.Discard, nil))
-}
 
 func TestParseSeedDevice(t *testing.T) {
 	dev, err := parseSeedDevice("0011223344556677:0102030405060708:2b7e151628aed2a6abf7158809cf4f3c")
@@ -55,7 +49,7 @@ func TestSeedDevicesProvisionsNewDevices(t *testing.T) {
 
 	spec := "0011223344556677:0102030405060708:2b7e151628aed2a6abf7158809cf4f3c," +
 		"aabbccddeeff0011:0807060504030201:000102030405060708090a0b0c0d0e0f"
-	if err := seedDevices(ctx, discardLogger(), mem.Store(), spec); err != nil {
+	if err := seedDevices(ctx, quietLog(), mem.Store(), spec); err != nil {
 		t.Fatalf("seedDevices: %v", err)
 	}
 	if got := mem.DeviceCount(); got != 2 {
@@ -78,7 +72,7 @@ func TestSeedDevicesNeverOverwritesAJoinedDevice(t *testing.T) {
 	ctx := context.Background()
 	mem := engine.NewMemStore()
 	spec := "0011223344556677:0102030405060708:2b7e151628aed2a6abf7158809cf4f3c"
-	if err := seedDevices(ctx, discardLogger(), mem.Store(), spec); err != nil {
+	if err := seedDevices(ctx, quietLog(), mem.Store(), spec); err != nil {
 		t.Fatalf("seedDevices: %v", err)
 	}
 
@@ -95,7 +89,7 @@ func TestSeedDevicesNeverOverwritesAJoinedDevice(t *testing.T) {
 		t.Fatalf("SaveDevice: %v", err)
 	}
 
-	if err := seedDevices(ctx, discardLogger(), mem.Store(), spec); err != nil {
+	if err := seedDevices(ctx, quietLog(), mem.Store(), spec); err != nil {
 		t.Fatalf("re-seeding: %v", err)
 	}
 
@@ -115,7 +109,7 @@ func TestSeedDevicesNeverOverwritesAJoinedDevice(t *testing.T) {
 func TestSeedDevicesReportsBadEntries(t *testing.T) {
 	ctx := context.Background()
 	mem := engine.NewMemStore()
-	err := seedDevices(ctx, discardLogger(), mem.Store(),
+	err := seedDevices(ctx, quietLog(), mem.Store(),
 		"0011223344556677:0102030405060708:2b7e151628aed2a6abf7158809cf4f3c,oops")
 	if err == nil {
 		t.Fatal("a malformed entry must fail the whole seed")
@@ -127,7 +121,7 @@ func TestSeedDevicesReportsBadEntries(t *testing.T) {
 
 func TestSeedDevicesWithEmptySpecIsANoOp(t *testing.T) {
 	mem := engine.NewMemStore()
-	if err := seedDevices(context.Background(), discardLogger(), mem.Store(), "   "); err != nil {
+	if err := seedDevices(context.Background(), quietLog(), mem.Store(), "   "); err != nil {
 		t.Fatalf("seedDevices: %v", err)
 	}
 	if got := mem.DeviceCount(); got != 0 {

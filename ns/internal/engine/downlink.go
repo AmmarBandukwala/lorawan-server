@@ -22,8 +22,9 @@ type txPlan struct {
 //
 // A class-A device only listens in the window belonging to the uplink it just
 // sent, so an uplink received in RX2 yields an RX2-only plan. RX1 can also be
-// unavailable when the band cannot map the uplink channel to a downlink channel
-// (for example US915 FSK uplink channels), in which case only RX2 is planned.
+// unavailable when the band cannot map the uplink channel or its data rate to
+// a downlink (an uplink on a frequency the band does not define, for example),
+// in which case only RX2 is planned.
 func (e *Engine) dataWindows(reg region.Region, frame gateway.UplinkFrame, session *Session) []txPlan {
 	def := reg.Defaults()
 
@@ -103,12 +104,6 @@ func (e *Engine) joinWindows(reg region.Region, frame gateway.UplinkFrame) []txP
 	return plans
 }
 
-// allocateDownlinkFCnt returns the downlink counter to transmit with.
-//
-// A pending downlink that was already transmitted but not acknowledged is
-// retransmitted with the *same* counter: the device reconstructs its 32-bit
-// downlink counter from the frame itself, so a fresh counter would make the
-// retransmission unrecoverable.
 // MaxDownlinkAttempts caps how often one queued frame is transmitted before the
 // network gives up. It applies to confirmed downlinks awaiting an acknowledgement
 // and to MAC-only requests awaiting an answer; an unconfirmed application frame
@@ -119,6 +114,12 @@ func (e *Engine) joinWindows(reg region.Region, frame gateway.UplinkFrame) []txP
 // and a test needs it to drive a session past the limit.
 const MaxDownlinkAttempts = 8
 
+// allocateDownlinkFCnt returns the downlink counter to transmit with.
+//
+// A pending downlink that was already transmitted but not acknowledged is
+// retransmitted with the *same* counter: the device reconstructs its 32-bit
+// downlink counter from the frame itself, so a fresh counter would make the
+// retransmission unrecoverable.
 func allocateDownlinkFCnt(session *Session, pending *PendingDownlink) uint32 {
 	if pending != nil && pending.FCntDown != 0 && pending.FCntDown == session.FCntDown {
 		pending.Attempts++

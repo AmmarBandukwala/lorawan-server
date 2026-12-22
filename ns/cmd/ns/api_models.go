@@ -7,16 +7,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/fieldnode/lorawan-server/ns/internal/lorawan"
 	"io"
 	"net/http"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/fieldnode/lorawan-server/ns/internal/codec"
 	"github.com/fieldnode/lorawan-server/ns/internal/engine"
+	"github.com/fieldnode/lorawan-server/ns/internal/lorawan"
 	"github.com/fieldnode/lorawan-server/ns/internal/pgstore"
 )
 
@@ -422,7 +421,7 @@ func (s *apiServer) handleTestModelDecode(w http.ResponseWriter, r *http.Request
 	}
 	if req.DevEUI != "" {
 		if _, err := lorawan.ParseEUI64(req.DevEUI); err != nil {
-			badRequest(w, "dev_eui must be 16 hexadecimal characters")
+			badRequest(w, msgDevEUIHex)
 			return
 		}
 	}
@@ -534,21 +533,9 @@ func (s *apiServer) handleListUplinks(w http.ResponseWriter, r *http.Request) {
 			"uplink history is not available with this database configuration")
 		return
 	}
-	limit := 50
-	if raw := r.URL.Query().Get("limit"); raw != "" {
-		n, err := strconv.Atoi(raw)
-		if err != nil || n <= 0 {
-			badRequest(w, "limit must be a positive number")
-			return
-		}
-		limit = n
-	}
-	devEUI := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("dev_eui")))
-	if devEUI != "" {
-		if _, err := lorawan.ParseEUI64(devEUI); err != nil {
-			badRequest(w, "dev_eui must be 16 hexadecimal characters")
-			return
-		}
+	limit, devEUI, ok := listHistoryQuery(w, r)
+	if !ok {
+		return
 	}
 
 	rows, err := s.traffic.RecentUplinks(r.Context(), devEUI, limit)

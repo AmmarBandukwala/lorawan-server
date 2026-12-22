@@ -35,10 +35,12 @@ func TestStoreWiresEveryPort(t *testing.T) {
 		}
 	}
 
-	// The optional ports are the ones a caller type-asserts or nil-checks, so a
-	// nil there degrades quietly rather than failing loudly.
-	if _, ok := store.Models.(engine.ModelRepo); !ok {
-		t.Error("Store().Models does not satisfy engine.ModelRepo")
+	// The optional ports are the ones a caller nil-checks, so a nil here
+	// degrades quietly rather than failing loudly. The static type already
+	// proves the port is an engine.ModelRepo; only its absence can fail.
+	if store.Models == nil {
+		t.Error("Store().Models is nil, so the models API will 503 on every " +
+			"PostgreSQL deployment even though the port is wired for the in-memory store")
 	}
 }
 

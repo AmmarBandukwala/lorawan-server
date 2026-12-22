@@ -44,7 +44,8 @@ type Channel struct {
 	UserDefined bool
 }
 
-// Defaults are the band's RX and join-accept timing defaults.
+// Defaults are the band's RX and join-accept timing defaults and its
+// uplink data-rate bounds.
 type Defaults struct {
 	RX1Delay          time.Duration
 	RX2Delay          time.Duration
@@ -182,7 +183,7 @@ func (b *base) RX1FrequencyHz(uplinkFrequencyHz uint32) (uint32, error) {
 }
 
 // rx1ChannelIndex maps an uplink channel index to a downlink channel
-// index; overridden by US915.
+// index. US915 does not use it: it overrides RX1FrequencyHz wholesale.
 func (b *base) rx1ChannelIndex(uplinkChannelIndex int) (int, error) {
 	return uplinkChannelIndex, nil
 }

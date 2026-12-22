@@ -2,10 +2,8 @@ package httpapi
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"net/http"
 	"regexp"
@@ -124,17 +122,8 @@ func (p *NSProvisioner) CreateDevice(ctx context.Context, d Provisioning) (Provi
 func (s *Server) createDevice(w http.ResponseWriter, r *http.Request) {
 	// A provisioning body is a handful of identifiers; anything larger is not a
 	// device registration.
-	r.Body = http.MaxBytesReader(w, r.Body, MaxRequestBytes)
 	var input createDeviceRequest
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&input); err != nil {
-		writeError(w, http.StatusBadRequest, ErrInvalidJSON)
-		return
-	}
-	var trailing any
-	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		writeError(w, http.StatusBadRequest, ErrInvalidJSON)
+	if !decodeJSONBody(w, r, MaxRequestBytes, &input) {
 		return
 	}
 

@@ -13,16 +13,6 @@ type LinkCheckAnsPayload struct {
 
 func (p LinkCheckAnsPayload) Marshal() []byte { return []byte{byte(p.Margin), p.GwCnt} }
 
-// ParseLinkCheckAns decodes the two bytes a gateway cluster returns for a
-// LinkCheckReq: a signed margin in dB above the demodulation floor, and how
-// many gateways heard the request.
-func ParseLinkCheckAns(payload []byte) (LinkCheckAnsPayload, error) {
-	if len(payload) != 2 {
-		return LinkCheckAnsPayload{}, errLen("LinkCheckAns", 2, len(payload))
-	}
-	return LinkCheckAnsPayload{Margin: int8(payload[0]), GwCnt: payload[1]}, nil
-}
-
 // LinkADRReqPayload (DL, CID 0x03).
 type LinkADRReqPayload struct {
 	DataRate   byte // 4 bits
@@ -78,8 +68,9 @@ func (p LinkADRAnsPayload) Marshal() []byte {
 }
 
 // ParseLinkADRAns reads the three acknowledgement bits a device sets for a
-// LinkADRReq. A device that accepts part of the request clears only those bits,
-// so they stay separate instead of collapsing into one yes/no.
+// LinkADRReq. A device that accepts part of the request sets the bits for the
+// parts it accepted and clears the rest, so they stay separate instead of
+// collapsing into one yes/no.
 func ParseLinkADRAns(payload []byte) (LinkADRAnsPayload, error) {
 	if len(payload) != 1 {
 		return LinkADRAnsPayload{}, errLen("LinkADRAns", 1, len(payload))
@@ -139,41 +130,11 @@ func (p RXParamSetupReqPayload) Marshal() ([]byte, error) {
 	return append(f[:], p.DLSettings.Byte()), nil
 }
 
-// ParseRXParamSetupReq decodes the three-byte RX2 frequency followed by the
-// DLSettings byte.
-func ParseRXParamSetupReq(payload []byte) (RXParamSetupReqPayload, error) {
-	var p RXParamSetupReqPayload
-	if len(payload) != 4 {
-		return p, errLen("RXParamSetupReq", 4, len(payload))
-	}
-	freq, err := DecodeFrequency(payload[0:3])
-	if err != nil {
-		return p, err
-	}
-	p.Frequency = freq
-	p.DLSettings = parseDLSettings(payload[3])
-	return p, nil
-}
-
 // RXParamSetupAnsPayload (UL, CID 0x05).
 type RXParamSetupAnsPayload struct {
 	Channel      bool
 	RX2Frequency bool
 	RX1DROffset  bool
-}
-
-func (p RXParamSetupAnsPayload) Marshal() []byte {
-	var b byte
-	if p.Channel {
-		b |= 0x04
-	}
-	if p.RX2Frequency {
-		b |= 0x02
-	}
-	if p.RX1DROffset {
-		b |= 0x01
-	}
-	return []byte{b}
 }
 
 // ParseRXParamSetupAns reads which of the three RX parameters the device
@@ -263,37 +224,4 @@ func (p TXParamSetupReqPayload) Marshal() []byte {
 		b |= 0x10
 	}
 	return []byte{b | p.MaxEIRP&0x0f}
-}
-
-// DLChannelReqPayload (DL, CID 0x0A, AS923/EU868): per-channel RX frequency.
-type DLChannelReqPayload struct {
-	ChIndex   byte
-	Frequency uint32
-}
-
-func (p DLChannelReqPayload) Marshal() ([]byte, error) {
-	f, err := EncodeFrequency(p.Frequency)
-	if err != nil {
-		return nil, fmt.Errorf("DLChannelReq: %w", err)
-	}
-	return []byte{p.ChIndex, f[0], f[1], f[2], 0}, nil
-}
-
-// DLChannelAnsPayload (UL, CID 0x0A).
-type DLChannelAnsPayload struct {
-	ChannelFreqOK    bool
-	UplinkFreqExists bool
-}
-
-// ParseDLChannelAns reads the two bits a device returns for a DLChannelReq:
-// whether the downlink frequency is acceptable, and whether a paired uplink
-// frequency exists to schedule against.
-func ParseDLChannelAns(payload []byte) (DLChannelAnsPayload, error) {
-	if len(payload) != 1 {
-		return DLChannelAnsPayload{}, errLen("DLChannelAns", 1, len(payload))
-	}
-	return DLChannelAnsPayload{
-		ChannelFreqOK:    payload[0]&0x01 != 0,
-		UplinkFreqExists: payload[0]&0x02 != 0,
-	}, nil
 }

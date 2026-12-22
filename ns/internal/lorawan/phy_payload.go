@@ -4,7 +4,7 @@ import "fmt"
 
 // PHYPayload is a parsed LoRaWAN frame. Exactly one of JoinRequest,
 // JoinAccept or MAC is set. JoinAccept frames are only populated after a
-// successful DecryptJoinAccept (the wire form is AES-obfuscated).
+// successful ParseJoinAccept (the wire form is AES-obfuscated).
 type PHYPayload struct {
 	MHDR        MHDR
 	JoinRequest *JoinRequestPayload

@@ -26,7 +26,7 @@ func (e *Engine) handleJoinRequest(ctx context.Context, frame gateway.UplinkFram
 
 	reg, err := e.regionFor(frame.RFRegion)
 	if err != nil {
-		return e.dropEvent(ctx, frame, phy, "unsupported_region", err.Error())
+		return e.dropEvent(ctx, frame, phy, reasonUnsupportedRegion, err.Error())
 	}
 
 	e.recordEvent(ctx, Event{
@@ -51,7 +51,7 @@ func (e *Engine) handleJoinRequest(ctx context.Context, frame gateway.UplinkFram
 		return e.dropEvent(ctx, frame, phy, ReasonNotOTAA,
 			"device is provisioned for ABP and must not send join-requests")
 	case dev.JoinEUI != (lorawan.EUI64{}) && dev.JoinEUI != jr.JoinEUI:
-		return e.dropEvent(ctx, frame, phy, "join_eui_mismatch",
+		return e.dropEvent(ctx, frame, phy, reasonJoinEUIMismatch,
 			fmt.Sprintf("join-request for %s, device belongs to %s", jr.JoinEUI, dev.JoinEUI))
 	}
 

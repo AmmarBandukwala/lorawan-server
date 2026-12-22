@@ -15,7 +15,7 @@ type devEUIReasonIn struct {
 }
 
 func addCancelDownlink(s *mcp.Server, d *Deps) string {
-	const name = "cancel_downlink"
+	const name = toolCancelDownlink
 	mcp.AddTool(s, &mcp.Tool{
 		Name:  name,
 		Title: "Cancel a pending downlink",
@@ -27,15 +27,7 @@ func addCancelDownlink(s *mcp.Server, d *Deps) string {
 			"touch a frame already transmitted, and it is safe to call when nothing is waiting.",
 		Annotations: writeAnnotations("Cancel a pending downlink", true, true),
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in devEUIReasonIn) (*mcp.CallToolResult, any, error) {
-		devEUI, err := cleanDevEUI(in.DevEUI)
-		if err != nil {
-			return nil, nil, err
-		}
-		reason, err := requireReason(in.Reason)
-		if err != nil {
-			return nil, nil, err
-		}
-		return d.write(ctx, name, in, devEUI, reason, func() (int, json.RawMessage, error) {
+		return d.deviceWrite(ctx, name, in, func(devEUI string) (int, json.RawMessage, error) {
 			return d.NS.CancelPendingDownlink(ctx, devEUI)
 		})
 	})
@@ -43,7 +35,7 @@ func addCancelDownlink(s *mcp.Server, d *Deps) string {
 }
 
 func addRequestDeviceStatus(s *mcp.Server, d *Deps) string {
-	const name = "request_device_status"
+	const name = toolRequestDeviceStatus
 	mcp.AddTool(s, &mcp.Tool{
 		Name:  name,
 		Title: "Request a device battery report",
@@ -56,15 +48,7 @@ func addRequestDeviceStatus(s *mcp.Server, d *Deps) string {
 			"get_device_session. A battery of 255 means the device cannot report a level.",
 		Annotations: writeAnnotations("Request a device battery report", false, false),
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in devEUIReasonIn) (*mcp.CallToolResult, any, error) {
-		devEUI, err := cleanDevEUI(in.DevEUI)
-		if err != nil {
-			return nil, nil, err
-		}
-		reason, err := requireReason(in.Reason)
-		if err != nil {
-			return nil, nil, err
-		}
-		return d.write(ctx, name, in, devEUI, reason, func() (int, json.RawMessage, error) {
+		return d.deviceWrite(ctx, name, in, func(devEUI string) (int, json.RawMessage, error) {
 			return d.NS.RequestDeviceStatus(ctx, devEUI)
 		})
 	})

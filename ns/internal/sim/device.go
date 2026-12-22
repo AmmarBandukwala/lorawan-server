@@ -320,15 +320,3 @@ func (d *Device) LinkADRAns(accepted bool) ([]byte, error) {
 		MACCommands: lorawan.MACCommandSet{{CID: lorawan.CIDLinkADR, Payload: p.Marshal()}},
 	})
 }
-
-// RXParamSetupAns builds the uplink that answers an RXParamSetupReq.
-func (d *Device) RXParamSetupAns(accepted bool) ([]byte, error) {
-	var p lorawan.RXParamSetupAnsPayload
-	if accepted {
-		p = lorawan.RXParamSetupAnsPayload{RX2Frequency: true}
-	}
-	return d.NextUplink(UplinkOptions{
-		ACK:         true,
-		MACCommands: lorawan.MACCommandSet{{CID: lorawan.CIDRXParamSetup, Payload: p.Marshal()}},
-	})
-}

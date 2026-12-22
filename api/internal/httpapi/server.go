@@ -3,11 +3,18 @@ package httpapi
 import (
 	"context"
 	"net/http"
+	"regexp"
 	"sync"
 	"time"
 
 	"github.com/fieldnode/lorawan-server/api/internal/domain"
 )
+
+// slugIDPattern mirrors the network server's slug rule, which device-model ids
+// and integration-destination ids both follow. Checking it here turns a
+// mistyped id into a rejection that names the field before a round trip, and it
+// is what makes building a relay path by concatenation safe.
+var slugIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{1,63}$`)
 
 // Repository reads the network's state. Every method is a read: the dashboard
 // does not write protocol state, it asks the network server to do that.

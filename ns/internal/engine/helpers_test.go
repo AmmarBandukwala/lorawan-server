@@ -375,11 +375,3 @@ func (env *testEnv) uplink(simDev *sim.Device, o sim.UplinkOptions, window gatew
 		env.t.Fatalf("HandleUplink: %v", err)
 	}
 }
-
-// uplinkWire feeds raw bytes, for frames a well-behaved device would not build
-// (replays, foreign DevAddr).
-func (env *testEnv) uplinkWire(wire []byte) error {
-	env.t.Helper()
-	return env.eng.HandleUplink(context.Background(),
-		uplinkFrame(wire, gateway.RxWindow1, eu868Ch0Hz, eu868DR5))
-}
