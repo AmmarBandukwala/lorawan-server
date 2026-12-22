@@ -32,9 +32,12 @@ all=$(git ls-files --others --exclude-standard; git ls-files)
 # Files worth scanning: text that a human writes. Generated and vendored files
 # are excluded because their "paths" are package tarballs and source maps. This
 # script is excluded too, because its own pattern source contains the path
-# fragments it looks for and would report itself forever.
+# fragments it looks for and would report itself forever. Plans and specs under
+# docs/superpowers/ are excluded as well: they describe files that do not exist
+# yet and quote link syntax literally, and they are historical design records
+# rather than living documentation a reader follows.
 files=$(printf '%s\n' "$all" | grep -v -E \
-  '^(package-lock\.json|dist/|node_modules/|check-stale-refs\.sh$)|\.(min\.(js|css)|map|png|ico|woff2?)$')
+  '^(package-lock\.json|dist/|node_modules/|docs/superpowers/|check-stale-refs\.sh$)|\.(min\.(js|css)|map|png|ico|woff2?)$')
 
 # What a reference may point at: the same set.
 resolvable="$all"
@@ -90,13 +93,34 @@ for f in $(printf '%s\n' "$files" | grep -E '\.md$'); do
   done
 done | sort -u > /tmp/stale-files.$$
 
-for out in /tmp/stale-refs.$$ /tmp/stale-files.$$; do
+# 3. Relative markdown links. A `[text](target)` in prose is a promise that
+#    the target exists, and with docs/ now the single source of documentation
+#    a dead link ships inside the console's Docs blade. Only relative targets
+#    are checked: absolute URLs belong to the network, bare anchors to the
+#    page itself, and neither can be resolved on disk.
+for f in $(printf '%s\n' "$files" | grep -E '\.md$'); do
+  grep -noE '\]\([^)]+\)' "$f" 2>/dev/null |
+  while IFS=: read -r ln link; do
+    target=$(printf '%s' "$link" | sed -E 's/^\]\(//; s/\)$//; s/[[:space:]]+"[^"]*"$//')
+    case "$target" in
+      http://*|https://*|mailto:*|\#*) continue ;;
+    esac
+    target=${target%%#*}   # an anchor inside the target file is not our business
+    [ -n "$target" ] || continue
+    dir=$(dirname "$f")
+    if [ ! -e "$dir/$target" ]; then
+      printf '%s:%s\tstale markdown link: %s\n' "$f" "$ln" "$target"
+    fi
+  done
+done | sort -u > /tmp/stale-links.$$
+
+for out in /tmp/stale-refs.$$ /tmp/stale-files.$$ /tmp/stale-links.$$; do
   if [ -s "$out" ]; then
     cat "$out"
     status=1
   fi
 done
-rm -f /tmp/stale-refs.$$ /tmp/stale-files.$$
+rm -f /tmp/stale-refs.$$ /tmp/stale-files.$$ /tmp/stale-links.$$
 
 if [ "$status" -eq 0 ]; then
   echo "stale references: none"

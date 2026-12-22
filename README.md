@@ -16,11 +16,7 @@ telemetry through a third-party cloud to find out.
 ## Contents
 
 - [Quick start](#quick-start)
-- [Verify without radio hardware](#verify-without-radio-hardware)
-- [Connect a gateway](#connect-a-gateway)
-- [Add a device](#add-a-device)
-- [Turn bytes into readings](#turn-bytes-into-readings)
-- [Read the event log](#read-the-event-log)
+- [Where the documentation lives](#where-the-documentation-lives)
 - [Agent integration (MCP)](#agent-integration-mcp)
 - [Ask the network](#ask-the-network)
 - [Operational considerations](#operational-considerations)
@@ -70,190 +66,24 @@ WAN access, put it behind an authenticated TLS reverse proxy; do not publish the
 port directly. The gateway UDP port is the one listener that must be reachable from
 the network — restrict it to the gateway subnet at the firewall.
 
-### What runs
+## Where the documentation lives
 
-| Service | What it does | Reachable at |
-| --- | --- | --- |
-| `ns` | The network server. Protocol, sessions, MAC, ADR, duty cycle, provisioning API. | UDP 6858 and TCP 30001 for gateways; 8090 and 8091 on loopback |
-| `api` | The console's read API and provisioning proxy. | internal only |
-| `web` | The React console, behind nginx, which proxies `/api` to `api`. | http://127.0.0.1:8082 |
-| `db` | PostgreSQL. Each service owns its own tables through its own migration runner. | internal only |
-| `mcp` | Optional MCP server for agents. Off unless you start the profile. | 8092 on loopback |
-| `ollama` | Optional local model for the assistant. Off unless you start the profile. | 11434 on loopback |
-| `llm-model` | One-shot: fetches the model into the volume, then exits. Part of the same profile. | — |
+The documentation lives in [`docs/`](docs/) as structured markdown — the
+single source for both GitHub readers and the console's **Docs** blade, which
+renders these exact files. The walkthroughs that used to be in this README are
+now pages there:
 
-The database and the API are on an internal Docker network with no published
-ports, so nothing outside the host can reach them.
+- [`docs/01-getting-started/`](docs/01-getting-started/) — install and verify,
+  a tour of the console, connect a gateway, register a device, decode
+  payloads, read the event log.
+- `docs/02-api/` — the application API reference (in progress).
+- `docs/03-operations/` — configuration, agents, the assistant, production
+  notes, troubleshooting (in progress).
+- `docs/04-contributing.md` — contributing and status (in progress).
 
-## Verify without radio hardware
-
-No gateway or sensor is required to exercise the software. `nsbench` is a simulated
-gateway and a simulated class-A device that talk to a running server over a real UDP
-socket: it joins over the air, sends a confirmed uplink, receives the acknowledgement,
-and reports the result.
-
-```sh
-cd ns && make smoke
-```
-
-That runs the real network server binary and the real `nsbench` against each other,
-and also checks the health endpoint and clean shutdown. To drive a stack that is
-already running, provision the device `nsbench` uses by default and run it; both
-commands work as written:
-
-```sh
-curl -X POST http://127.0.0.1:8091/api/v1/devices \
-  -H "Authorization: Bearer $NS_API_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"dev_eui":"0011223344556677","join_eui":"0102030405060708","app_key":"2B7E151628AED2A6ABF7158809CF4F3C","name":"Simulated device"}'
-
-cd ns && go run ./cmd/nsbench -net-id 123456
-```
-
-The simulator announces a gateway with EUI `AA55555555555555`, so it appears in the
-console alongside any real gateways. `-gateway-eui`, `-dev-eui`, `-join-eui` and
-`-app-key` override the defaults.
-
-Within seconds the console shows the gateway online, the device joined, and the
-frame in the event log.
-
-This is also the check to run after a real installation. A device registered through
-the console should appear as `Offline` / `Not joined` until it transmits; the
-simulator exercises the whole path — socket, protocol, session, MAC, storage,
-console — without a radio. If devices appear but no traffic does, the gateway is not
-reaching UDP 6858. `http://127.0.0.1:8090/status` lists every forwarder the server
-has heard from, which establishes whether the packets are arriving at all.
-
-## Connect a gateway
-
-No registration is required. Point the packet forwarder at this host's UDP port
-**6858** (`server_port` in `global_conf.json`) and it appears in the console within
-about thirty seconds: a forwarder that sends `PULL_DATA` is taken as present, and the
-address it sent from is where downlinks are sent. LoRa Basics Station gateways —
-MultiTech, Kerlink, or anything that speaks LNS — connect to
-`ws://this-host:30001/updates` instead; the **Gateways** page shows both endpoints.
-
-![Gateways](docs/screenshots/gateways.png)
-
-The same page reports what a gateway is actually doing: uplinks in the last day,
-average RSSI and SNR, packets seen, downlinks sent, and the transmission errors the
-concentrator reported (`TOO_LATE`, `TX_COL`, `NO_GPS`). A gateway counts as online
-because it recently sent `PULL_DATA`. That is presence, not health — a forwarder with
-a broken RF chain still sends `PULL_DATA` — which is why the radio counters are shown
-alongside the status indicator rather than behind it.
-
-The band matters. The server records each gateway against the band it is configured
-for, and a gateway aimed at a server running a different band joins nothing.
-`NS_REGION` in `.env` must match the forwarder's `global_conf.json`.
-
-## Add a device
-
-Use **Devices → Add device** and enter the DevEUI and AppKey from the device label.
-The console passes them to the network server's provisioning API, which validates
-and stores the credentials. A device can join as soon as it appears in the list.
-
-![Devices](docs/screenshots/devices.png)
-
-Keys go in and never come out. No endpoint returns an AppKey, a session key or a
-device's credentials, and the console never asks for them back. That is the correct
-behaviour for a dashboard that may be open on a shared screen, and it is why there
-is no "copy key" control.
-
-Opening a device shows the network's current view of it: the session and frame
-counters, data rate and TX power, whether ADR is active, the last RSSI and SNR, when it
-last reported, battery and link margin if it has answered a DevStatusReq, and any
-downlink waiting for its next window.
-
-![A device's session, readings and downlink composer](docs/screenshots/device-detail.png)
-
-Two values are easy to misread. A battery of **255** means the device cannot report a
-level, not that it is full. A device shown as **Offline** has simply not transmitted
-recently, which for an hourly sensor is expected rather than a fault.
-
-To provision from a script or another system, call the API directly. It also accepts
-ABP, per-device radio limits, groups, operator attributes and a position:
-
-```sh
-curl -X POST http://127.0.0.1:8091/api/v1/devices \
-  -H "Authorization: Bearer $NS_API_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"dev_eui":"AABBCCDDEEFF0011","app_key":"2B7E151628AED2A6ABF7158809CF4F3C","name":"Boiler sensor","group":"Plant room"}'
-```
-
-`join_eui` is optional and behaves as a wildcard when omitted: it is stored as all
-zeros, which the join path accepts against any JoinEUI. Set it to have the network
-refuse joins presented on a different JoinEUI. Creating over an existing DevEUI is
-rejected rather than applied, because an upsert would let a mistyped DevEUI silently
-overwrite a live device's keys; `PUT` is the method that means replace.
-
-## Turn bytes into readings
-
-A device model describes a kind of sensor and carries the payload formatter — the
-JavaScript a vendor publishes in its datasheet — that converts the device's bytes
-into readings. Models are stored in the network server's database and managed under
-**Models** in the console.
-
-![Device models and the formatter editor](docs/screenshots/models.png)
-
-The workflow is: paste the vendor's script, paste a sample frame from the same
-datasheet, press **Test decode**, and save only once the output is correct. The test
-runs the script in the editor rather than the stored one, so a change can be verified
-before it reaches a fleet, and a script that does not compile is rejected at save time
-with the parser's message.
-
-Then assign the model: **Devices → a device → Settings → Device model**. The device's
-readings appear in its console panel. Changing or deleting a model affects new uplinks
-only — stored readings retain whatever decoded them, so history is not rewritten when
-a formatter is corrected.
-
-Devices with no model still function: they join, they report, and their frames are
-stored and displayed as hex. A model determines how bytes are interpreted, not whether
-the network accepts them.
-
-A formatter that stops working is otherwise invisible — devices appear healthy while
-every frame from them is stored undecoded — so the **Models** page also reports what
-the server actually decoded, and names the models whose script failed to compile
-together with the compiler's message.
-
-## Read the event log
-
-The **Events** page is the network's own log, newest first. It turns "this device is
-offline" into "this device's last frame was refused because its frame counter
-jumped" — the first is an observation, the second is actionable.
-
-![The network event log](docs/screenshots/events.png)
-
-Every join, uplink, downlink and MAC exchange is recorded, along with every frame
-the network refused and the reason it refused. Refusals are the reason the page
-exists: a dropped frame is otherwise invisible, because the device simply stops
-appearing in the readings and looks idle rather than broken.
-
-Reasons are precise, and several describe the network operating correctly rather than
-failing:
-
-| Reason | Meaning |
-| --- | --- |
-| `duplicate_frame` | Two gateways received the same frame and one was discarded. Expected behaviour. |
-| `duty_cycle_denied` | The band's legal airtime budget had no capacity remaining. A regulatory refusal, not a fault; the detail states when capacity is available again. |
-| `adr_keepalive` | A LinkADRReq that deliberately changes nothing, preventing the device from falling back to a slower data rate. |
-| `f_cnt_gap_too_large` | Frames were lost, or the device restarted its counter while the network retained the session. |
-| `uplink_mic_failed` | The device and the network hold different session keys — usually a join-accept the device never received. |
-| `no_rx_window_available` | No gateway could respond. Typically a forwarder that has never sent `PULL_DATA`, leaving no address to reply to. |
-
-The full vocabulary lives in
-[`ns/internal/engine/events.go`](ns/internal/engine/events.go), once, with what each
-value means. It is the first file to read when the question is why a frame did not
-get through.
-
-The same history is available over the API, which is what makes it scriptable and
-what the agent integration below reads:
-
-```sh
-# The last fifty things the network recorded.
-curl -H "Authorization: Bearer $NS_API_TOKEN" http://127.0.0.1:8091/api/v1/events
-
-# One device's history, only the refusals.
-curl -H "Authorization: Bearer $NS_API_TOKEN" \
-  "http://127.0.0.1:8091/api/v1/events?dev_eui=0011223344556677&kind=uplink_drop"
-```
+Until a section above lands, its content still lives where it always did: the
+remaining sections of this README, and the developer documentation in
+[`ns/README.md`](ns/README.md) and [`mcp/README.md`](mcp/README.md).
 
 ## Agent integration (MCP)
 
