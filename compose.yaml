@@ -51,7 +51,10 @@ services:
       # right move for a deployment, because the band is a regulatory setting
       # that should never be an accident.
       NS_REGION: ${NETWORK_REGION:-US915}
-      NS_NET_ID: ${NETWORK_NET_ID:?Set NETWORK_NET_ID in .env to a 6-hex-digit NetID}
+      # Defaults to the zero NetID: allocation by the LoRa Alliance matters to
+      # operators sharing public spectrum, not to a private network whose devices
+      # are programmed with the same value.
+      NS_NET_ID: ${NETWORK_NET_ID:-000000}
       NS_DATABASE_URL: postgres://fieldnode:${POSTGRES_PASSWORD}@db:5432/fieldnode?sslmode=disable
       NS_API_TOKEN: ${NS_API_TOKEN:?Set NS_API_TOKEN in .env (at least 16 characters)}
       NS_LOG_LEVEL: ${NS_LOG_LEVEL:-info}
@@ -180,11 +183,10 @@ services:
       # mapping below would connect to nothing, so it is set here rather than
       # exposed as a variable: inside the container the address is always this.
       MCP_HTTP_ADDR: :8092
-      # Required with this profile, and deliberately NOT the same variable as
-      # NS_API_TOKEN. One secret guarding both this listener and the network
-      # server's API means one leak opens both, and neither can be rotated
-      # without the other. The process refuses to start if the two are equal.
-      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:?Set MCP_AUTH_TOKEN in .env to start the mcp profile}
+      # Required when this profile is started, and deliberately NOT the same
+      # variable as NS_API_TOKEN. Compose interpolates inactive profiles too,
+      # so the application validates the token at startup instead.
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:-}
       # debug | info | warn | error
       MCP_LOG_LEVEL: ${MCP_LOG_LEVEL:-info}
     ports:

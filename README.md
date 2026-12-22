@@ -36,17 +36,21 @@ Requirements: Docker with Compose v2, roughly a gigabyte of free memory, and TCP
 cp .env.example .env
 ```
 
-Open `.env` and set three values:
+Open `.env` and set two values:
 
 | Variable | What it is |
 | --- | --- |
 | `POSTGRES_PASSWORD` | The database password. Set it before the first start — see [the password trap](#the-password-trap). |
-| `NETWORK_NET_ID` | Exactly six hex digits, e.g. `123456`. An OTAA device must be configured with this NetID or it will reject this network's join-accept. |
 | `NS_API_TOKEN` | The bearer token for the provisioning and downlink API. |
 
-`openssl rand -hex 24` produces a suitable value for the password and the token. The
-NetID is neither a secret nor random: it must match the value programmed into the
-devices, so choose one and record it.
+`openssl rand -hex 24` produces a suitable value for the password and the token.
+
+The network ID (`NETWORK_NET_ID`) defaults to `000000`, which is fine for a
+private network: the LoRa Alliance allocates NetIDs for operators sharing public
+spectrum. It is neither a secret nor random — an OTAA device must be programmed
+with the same value or it will reject this network's join-accept — so if you do
+set your own, record it, and note that changing it later invalidates every
+session.
 
 Then:
 
