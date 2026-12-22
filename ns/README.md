@@ -314,37 +314,9 @@ make run     # ns in Docker, in memory, with one seeded device
 make smoke   # ns + nsbench over real UDP, then /healthz, /status, SIGTERM
 ```
 
-Configuration is environment driven:
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `NS_LISTEN_ADDR` | `:6858` | UDP port gateways are pointed at |
-| `NS_STATUS_ADDR` | `:8090` | `/healthz` and `/status`; `off` disables it |
-| `NS_API_ADDR` | `:8091` | application API; only served when `NS_API_TOKEN` is set |
-| `NS_API_TOKEN` | *(empty)* | bearer token for the API; empty disables it entirely |
-| `NS_REGION` | `US915` | `US915`, `EU868`, `AS923`, `AS923-2`, `AS923-3`, `AS923-4` |
-| `NS_NET_ID` | `000000` | 6 hex digits; sets the DevAddr prefix of joining devices |
-| `NS_AGGREGATION_DELAY` | `200ms` | how long the first copy of a frame waits for other gateways to report the same transmission; `0` answers immediately and loses the other copies |
-| `NS_DUTY_CYCLE_WINDOW` | `1h` | period duty-cycle occupancy is measured over |
-| `NS_DISABLE_DUTY_CYCLE` | *(off)* | transmit without checking the band's duty cycle or dwell time. Only where the concentrator enforces them locally; the server logs a warning at startup |
-| `NS_DATABASE_URL` | *(empty)* | Postgres DSN; empty means in-memory state |
-| `NS_SEED_DEVICES` | *(empty)* | `devEUI:joinEUI:appKey` triples to provision at startup |
-| `NS_WEBHOOK_URLS` | *(empty)* | comma separated HTTP endpoints that receive events |
-| `NS_WEBHOOK_TOKEN` | *(empty)* | bearer token sent to every webhook endpoint |
-| `NS_DOWNLINK_POWER_DBM` | `14` | TX power handed to the gateway |
-| `NS_DEVICE_STATUS_EVERY` | `0` | ask every Nth uplink for battery/margin; 0 disables |
-| `NS_GATEWAY_TIMEOUT` | `180` | seconds of silence before a gateway counts as offline |
-| `NS_GATEWAY_FLUSH_INTERVAL` | `30s` | how often gateway presence and radio health are written to the store |
-| `NS_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
-
-Without `NS_DATABASE_URL` the server warns and keeps sessions in memory: fine on
-a bench, wrong in production, because a restart loses them and with them the
-join-nonce replay protection.
-
-`NS_SEED_DEVICES` is a bring-up convenience until the Fieldnode UI owns provisioning, and it is
-non-destructive: a device that already exists is left untouched, because
-re-seeding a joined device would reset its address, counters and nonce history
-and lock the real device out of its own session.
+Configuration is environment driven; the full reference — every variable,
+default, and the two that deserve more than a table row — is
+[`docs/03-operations/01-configuration.md`](../docs/03-operations/01-configuration.md).
 
 `/status` reports gateway presence — address, protocol version, last seen,
 packets, downlinks sent and refused, TX-ACK errors and the last stat report —
@@ -423,26 +395,10 @@ NS_TEST_DSN='postgres://postgres:ns@host.docker.internal:5433/ns?sslmode=disable
 
 ## Where to look when something is wrong
 
-The paths below are the first place to read for each symptom, not an exhaustive
-map. Every one of them is a single function or table, and the reason strings in
-[`internal/engine/events.go`](internal/engine/events.go) are the vocabulary the
-other three columns refer to.
-
-| Symptom | Start here | Then |
-|---|---|---|
-| A frame is rejected and the event names a reason | `internal/engine/events.go` — read what the reason means | The reason's own site: join in `engine/join.go`, data in `engine/uplink.go` |
-| MIC fails on an uplink that looks correct | `lorawan/phy_security.go` `ValidateDataMIC` | Session keys: `lorawan/keys.go` `DeriveSessionKey`, then the device's join state |
-| Counter is refused as replay or gap | `lorawan/fcnt.go` `FullFCnt` | `engine/uplink.go`, where the accepted counter is advanced |
-| Join-accept never reaches the device | `engine/downlink.go` `joinWindows` | `gateway/semtech/send.go` `SendDownlink` — check the `tmst` it logged |
-| Uplinks seen, no downlinks received | `gateway/semtech/registry.go` — has the gateway sent `PULL_DATA`? | The `tmst` vs `imme` decision in `send.go`; then TX-ACK errors in the registry |
-| Downlink arrives at the wrong time | `gateway/semtech/token.go` | The `tmst`/`tmms`/`time` fallback in `receive.go` `handleRx` |
-| Wrong frequency or data rate | `region/frequency.go` (rounding), then the band table | `gateway/semtech/messages.go` `DataRateIndex` for what the forwarder reported |
-| Device stuck at a low data rate | `engine/adr.go` `adrDecide` — the `Reason` field explains the arithmetic | `engine/requests.go` `applyADR` for whether a request was ever sent |
-| A MAC change was accepted but not applied | `engine/mac.go` — the answer handling | `engine/requests.go`, where an outstanding request becomes session state |
-| Transmission refused as duty cycle or dwell | `engine/dutycycle.go` `airtimeBudget.reserve` | `region/toa.go` for the airtime it computed |
-| Webhook missing events | `internal/integration/dispatcher.go` `Stats` — dropped vs failed | `dispatcher.go` `deliver`, then `webhook.go` for the attempt policy |
-| API returns an unexpected status | `cmd/ns/api_responses.go` `writeEngineError` | The code's meaning: `api/internal/httpapi/errors.go` on the console side |
-| Dashboard shows stale or empty panels | `src/features/network/snapshot.ts` `loadNetworkSnapshot` | `failed` in the snapshot names which section, and why |
+The symptom-to-source map lives in
+[`docs/03-operations/05-troubleshooting.md`](../docs/03-operations/05-troubleshooting.md):
+each symptom, the single function or table to read first, and what to read
+next.
 
 ## References
 

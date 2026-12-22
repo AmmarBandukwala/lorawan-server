@@ -22,7 +22,7 @@ hardware.
 
    | Variable | What it is |
    | --- | --- |
-   | `POSTGRES_PASSWORD` | The database password. Set it before the first start — see [the password trap](../../README.md#the-password-trap). |
+   | `POSTGRES_PASSWORD` | The database password. Set it before the first start — see [the password trap](../03-operations/04-before-you-run-this.md#the-password-trap). |
    | `NS_API_TOKEN` | The bearer token for the provisioning and downlink API. |
 
    `openssl rand -hex 24` produces a suitable value for both.

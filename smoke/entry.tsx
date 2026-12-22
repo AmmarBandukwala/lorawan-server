@@ -1238,7 +1238,7 @@ assert('while one is arriving there is nothing to copy yet',
 check('the sidebar offers the Docs blade', shell, '>Docs<')
 
 assert('the catalog lists the sections in path order',
-  JSON.stringify(docsSections.map((s) => s.id)) === JSON.stringify(['01-getting-started', '02-api']))
+  JSON.stringify(docsSections.map((s) => s.id)) === JSON.stringify(['01-getting-started', '02-api', '03-operations']))
 const gettingStarted = docsSections[0]
 assert('the getting-started section has its six pages in order',
   JSON.stringify(gettingStarted.pages.map((p) => p.id)) === JSON.stringify([
@@ -1253,6 +1253,19 @@ assert('every page has a title and a blurb',
   gettingStarted.pages.every((p) => p.title.length > 0 && p.blurb.length > 0))
 assert('the page title comes from the H1',
   gettingStarted.pages[0].title === 'Install and start the stack')
+
+const operations = docsSections.find((s) => s.id === '03-operations')
+if (!operations) throw new Error('the operations section is missing from the catalog')
+assert('the operations section has its five pages in order',
+  JSON.stringify(operations.pages.map((p) => p.id)) === JSON.stringify([
+    'docs/03-operations/01-configuration.md',
+    'docs/03-operations/02-agent-integration-mcp.md',
+    'docs/03-operations/03-ai-assistant.md',
+    'docs/03-operations/04-before-you-run-this.md',
+    'docs/03-operations/05-troubleshooting.md',
+  ]))
+assert('the operations section title comes from the section map',
+  operations.title === 'Operations')
 
 const docsHtml = renderToString(h(DocsView))
 check('DocsView opens on the first page', docsHtml, 'Install and start the stack')
